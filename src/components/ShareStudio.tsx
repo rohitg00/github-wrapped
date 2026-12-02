@@ -17,7 +17,7 @@ export default function ShareStudio(data: StoryArt) {
   const [busy, setBusy] = useState<"pack"|"png"|"reel"|null>(null);
   const [progress, setProgress] = useState(0);
   const [supported, setSupported] = useState(false);
-  const [reel, setReel] = useState<{url: string; blob: Blob; extension: string}>();
+  const [reel, setReel] = useState<{url: string; file: File; extension: string; nativeShare: boolean}>();
   const preview = useRef<HTMLCanvasElement>(null);
   const abort = useRef<AbortController | null>(null);
   const prefix = `github-wrapped-${data.year}-${data.handle.replace(/[^a-z0-9_.-]/gi, "-")}`;
@@ -90,11 +90,27 @@ export default function ShareStudio(data: StoryArt) {
     try {
       const frames = cardNames.map((_, index) => cardCanvas(data, "portrait", index));
       const clip = await makeReel(frames, data, controller.signal, setProgress, matchMedia("(prefers-reduced-motion: reduce)").matches);
-      setReel({...clip, url:URL.createObjectURL(clip.blob)});
+      const file = new File([clip.blob], `${prefix}-reel.${clip.extension}`, {type:clip.blob.type});
+      let nativeShare = false;
+      try {
+        nativeShare = typeof navigator.share === "function" && navigator.canShare?.({files:[file]}) === true;
+      } catch { /* Direct download remains available. */ }
+      setReel({ url:URL.createObjectURL(file), file, extension:clip.extension, nativeShare });
       setStatus("Reel ready to preview and download.");
     } catch (error) {
       setStatus((error as Error).name === "AbortError" ? "Reel canceled. Keep this tab open while it renders." : (error as Error).message);
     } finally { setBusy(null); abort.current = null; }
+  }
+  async function shareVideo() {
+    if (!reel?.nativeShare) return;
+    // Call directly from the tap, with the already-generated file, to preserve browser activation.
+    try {
+      await navigator.share({files:[reel.file]});
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") {
+        setStatus("Couldn’t open the share sheet. Try Download file or Open video.");
+      }
+    }
   }
   return (
     <section aria-label="Share Studio" className="mt-4 w-full max-w-xl rounded-2xl border border-lime-300/30 bg-[#14231e] p-4">
@@ -141,9 +157,16 @@ export default function ShareStudio(data: StoryArt) {
       {busy === "reel" && <div className="mt-2 flex flex-wrap items-center gap-2"><progress aria-label="Video render progress" max={100} value={progress} /><button type="button" className={action} onClick={() => abort.current?.abort()}>Cancel reel</button></div>}
       <p role="status" className="mt-2 text-xs text-lime-200">{status}</p>
       {fallback && <input aria-label="Share link" className="mt-1 w-full rounded bg-black/30 p-2 text-xs" value={fallback} readOnly onFocus={e => e.target.select()} />}
-      {reel && <div className="mt-3 flex flex-wrap items-end gap-2">
+      {reel && <div className="mt-3 flex flex-wrap items-start gap-3">
         <video controls playsInline preload="metadata" src={reel.url} className="w-28 rounded-lg" aria-label="Reel preview" />
-        <button type="button" className={action} onClick={() => saveBlob(reel.blob, `${prefix}-reel.${reel.extension}`)}><Download size={14}/> Save {reel.extension.toUpperCase()}</button>
+        <div className="min-w-36 flex-1">
+          <div className="flex flex-wrap gap-1.5">
+            {reel.nativeShare && <button type="button" className={action + " bg-lime-300 text-black hover:bg-lime-200"} onClick={shareVideo}><Share2 size={14}/> Share or save video</button>}
+            <a className={action} href={reel.url} download={reel.file.name}><Download size={14}/> Download {reel.extension.toUpperCase()}</a>
+            <a className={action} href={reel.url} target="_blank" rel="noopener noreferrer">Open video</a>
+          </div>
+          <p className="mt-2 text-xs text-white/70">{reel.nativeShare ? "On iPhone, choose Save Video if offered, or Save to Files." : "If your browser plays the file instead of downloading it, try Open video and use your browser’s Share menu."}</p>
+        </div>
       </div>}
     </section>
   );

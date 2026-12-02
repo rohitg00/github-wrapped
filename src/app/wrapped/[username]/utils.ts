@@ -94,10 +94,30 @@ export interface DeveloperData {
 
 export function generateDemoData(year: number = CURRENT_YEAR): DeveloperData {
   const period = editionWindow(year);
-  const calendar = Array.from({ length: 365 }, (_, i) => ({
-    date: new Date(Date.UTC(year, 0, i + 1)).toISOString().slice(0, 10),
-    count: i % 11 < 6 ? 0 : (i * 13) % 14 + 1,
-  })).filter(day => day.date <= period.through);
+  let random = year * 1009 + 17;
+  const calendar = Array.from({ length: (Date.UTC(year + 1, 0, 1) - Date.UTC(year, 0, 1)) / 86_400_000 }, (_, i) => {
+    const day = new Date(Date.UTC(year, 0, i + 1));
+    random = (Math.imul(random, 1664525) + 1013904223) >>> 0;
+    const activity = random / 0x100000000;
+    const weekday = day.getUTCDay();
+    const threshold = weekday === 0 || weekday === 6 ? 0.58 : 0.22;
+    const wave = 1 + 0.35 * Math.sin(i / 38) + 0.25 * Math.cos(i / 17);
+    return { date: day.toISOString().slice(0, 10), count: activity < threshold ? 0 : Math.max(1, Math.floor(activity ** 2 * wave * 37)) };
+  }).filter(day => day.date <= period.through);
+  const weekdays: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+  const months: Record<string, number> = {};
+  let longest = 0, streak = 0, total = 0, active = 0;
+  for (const day of calendar) {
+    const month = day.date.slice(0,7);
+    months[month] = (months[month] ?? 0) + day.count;
+    weekdays[new Date(day.date).getUTCDay()] += day.count;
+    streak = day.count ? streak + 1 : 0;
+    longest = Math.max(longest, streak);
+    active += Number(day.count > 0); total += day.count;
+  }
+  const [peakMonth, peakMonthCount] = Object.entries(months).sort((a,b) => b[1]-a[1])[0] ?? [`${year}-01`, 0];
+  const [peakDay, busiestDayCount] = Object.entries(weekdays).sort((a,b) => b[1]-a[1])[0];
+  const prs = Math.floor(total * 0.13), issues = Math.floor(total * 0.05), reviews = Math.floor(total * 0.16);
 
   return {
     type: "developer",
@@ -113,25 +133,26 @@ export function generateDemoData(year: number = CURRENT_YEAR): DeveloperData {
       following: 42,
     },
     contributions: {
-      total: 2847,
-      commits: 1823,
-      pullRequests: 234,
-      issues: 89,
-      reviews: 156,
+      total,
+      commits: total - prs - issues - reviews,
+      pullRequests: prs,
+      issues,
+      reviews,
       reposContributedTo: 47,
     },
     activity: {
-      longestStreak: 47,
-      currentStreak: 12,
-      busiestDay: "Tuesday",
-      busiestDayCount: 623,
+      longestStreak: longest,
+      currentStreak: streak,
+      busiestDay: ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][Number(peakDay)],
+      busiestDayCount,
       calendar,
-      peakMonth: `${year}-03`,
-      peakMonthCount: 412,
-      totalActiveDays: 147,
-      totalDays: 165,
-      averagePerDay: "19.4",
-      weekdayDistribution: { 0: 312, 1: 489, 2: 623, 3: 567, 4: 478, 5: 312, 6: 66 },
+      peakMonth,
+      peakMonthCount,
+      totalActiveDays: active,
+      totalDays: calendar.length,
+      averagePerDay: active ? (total / active).toFixed(1) : "0",
+      weekdayDistribution: weekdays,
+      monthlyDistribution: months,
     },
     languages: {
       all: [
@@ -179,7 +200,7 @@ export function generateDemoData(year: number = CURRENT_YEAR): DeveloperData {
       description: "You speak fluent code in multiple languages. Barriers? You don't see any.",
       traits: [
         { name: "Language Wizard", description: "5+ languages", score: 92, icon: "🧙" },
-        { name: "Streak Demon", description: "47 day streak", score: 85, icon: "🔥" },
+        { name: "Streak Demon", description: `${longest} day streak`, score: 85, icon: "🔥" },
         { name: "Superstar", description: "8.9k stars", score: 90, icon: "🌟" },
         { name: "OSS Warrior", description: "15 repos", score: 88, icon: "⚔️" },
       ],

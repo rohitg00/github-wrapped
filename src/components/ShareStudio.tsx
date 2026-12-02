@@ -1,98 +1,134 @@
 "use client";
 
-import { useState } from "react";
-import { Copy, Download } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Copy, Download, Film, Images, Share2 } from "lucide-react";
+import { cardCanvas, cardNames, drawCard, encodePng, saveBlob, type CardFormat, type StoryArt } from "@/lib/share-art";
+import { shareZip } from "@/lib/share-pack";
+import { makeReel, reelFormat } from "@/lib/share-reel";
 
-type Props = { year: number; handle: string; kind: "developer" | "repository"; sample?: boolean; through?: string; daily?: number[]; monthly?: number[]; stats: [string, string][] };
+const action = "min-h-10 rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-white/10 disabled:opacity-50";
+const labels = ["Cover", "Activity", "Impact", "Highlights"];
 
-export default function ShareStudio({ year, handle, kind, sample, through, daily, monthly, stats }: Props) {
-  const [format, setFormat] = useState("square");
+export default function ShareStudio(data: StoryArt) {
+  const [format, setFormat] = useState<CardFormat>("square");
+  const [selected, setSelected] = useState(0);
   const [status, setStatus] = useState("");
   const [fallback, setFallback] = useState("");
-  const title = kind === "developer" ? `@${handle}` : handle;
-  async function copy() {
+  const [busy, setBusy] = useState<"pack"|"png"|"reel"|null>(null);
+  const [progress, setProgress] = useState(0);
+  const [supported, setSupported] = useState(false);
+  const [reel, setReel] = useState<{url: string; blob: Blob; extension: string}>();
+  const preview = useRef<HTMLCanvasElement>(null);
+  const abort = useRef<AbortController | null>(null);
+  const prefix = `github-wrapped-${data.year}-${data.handle.replace(/[^a-z0-9_.-]/gi, "-")}`;
+  useEffect(() => {
+    if (!preview.current) return;
+    const canvas = preview.current, ctx = canvas.getContext("2d", {alpha:false});
+    if (ctx) drawCard(ctx, data, format, selected);
+  }, [data, format, selected]);
+  useEffect(() => {
+    const node = preview.current;
+    setSupported(Boolean(node && reelFormat(node)));
+    return () => abort.current?.abort();
+  }, []);
+  useEffect(() => () => { if (reel) URL.revokeObjectURL(reel.url); }, [reel]);
+
+  function storyURL() {
     const url = new URL(window.location.href);
-    url.searchParams.set("year", String(year));
+    url.searchParams.set("year", String(data.year));
     url.hash = "";
+    return url.href;
+  }
+  function caption() {
+    const [metric, label] = data.stats[0];
+    return `${data.sample ? "Sample story · " : ""}${data.handle} · GitHub Wrapped ${data.year}: ${metric} ${label.toLowerCase()}.`;
+  }
+  async function copy() {
+    const url = storyURL();
     try {
-      await navigator.clipboard.writeText(url.href);
-      setFallback("");
-      setStatus("Link copied");
+      await navigator.clipboard.writeText(url);
+      setFallback(""); setStatus("Full story link copied.");
     } catch {
-      setFallback(url.href);
-      setStatus("Copy the link below.");
+      setFallback(url); setStatus("Copy the full story link below.");
     }
   }
-  function download() {
-    const portrait = format === "portrait";
-    const canvas = document.createElement("canvas");
-    const w = 1080, h = portrait ? 1920 : 1080;
-    canvas.width = w; canvas.height = h;
-    const ctx = canvas.getContext("2d");
-    if (!ctx) { setStatus("PNG export isn’t available in this browser."); return; }
-    const gradient = ctx.createLinearGradient(0, 0, w, h);
-    gradient.addColorStop(0, "#253e36");
-    gradient.addColorStop(1, "#0f171a");
-    ctx.fillStyle = gradient; ctx.fillRect(0, 0, w, h);
-    ctx.strokeStyle = "#bdfd6790"; ctx.lineWidth = 3; ctx.strokeRect(52, 52, w - 104, h - 104);
-    ctx.fillStyle = "#befd67"; ctx.font = "600 27px monospace";
-    ctx.fillText(`GITHUB WRAPPED / ${kind.toUpperCase()}${sample ? " / SAMPLE" : ""}`, 91, 132, w - 182);
-    ctx.font = `850 ${portrait ? 270 : 215}px system-ui`; ctx.fillText(String(year), 78, portrait ? 440 : 342);
-    ctx.fillStyle = "#edf7e9"; ctx.font = "750 59px system-ui"; ctx.fillText(title, 91, portrait ? 550 : 450, w - 182);
-    const y = portrait ? 696 : 546, gap = portrait ? 196 : 145;
-    stats.slice(0, 4).forEach(([value, label], i) => {
-      const x = 91 + (i % 2) * 450, top = y + Math.floor(i / 2) * gap;
-      ctx.fillStyle = "#ffffff17"; ctx.fillRect(x, top, 440, gap - 14);
-      ctx.fillStyle = "#f4fbf0"; ctx.font = "800 58px system-ui"; ctx.fillText(value, x + 22, top + 66, 400);
-      ctx.fillStyle = "#befd67"; ctx.font = "600 23px monospace"; ctx.fillText(label.toUpperCase(), x + 22, top + 106, 390);
-    });
-    const rhythmY = portrait ? 1330 : 870;
-    const colors = ["#ffffff16", "#365848", "#56865d", "#87bb62", "#befd67"];
-    if (daily?.length) {
-      ctx.fillStyle = "#befd67"; ctx.font = "600 22px monospace";
-      ctx.fillText("CONTRIBUTION RHYTHM", 91, rhythmY);
-      const cols = Math.ceil(daily.length / 7);
-      const cell = Math.min(19, Math.floor(898 / cols));
-      daily.forEach((value, i) => {
-        ctx.fillStyle = colors[value > 10 ? 4 : value > 5 ? 3 : value > 2 ? 2 : value > 0 ? 1 : 0];
-        ctx.fillRect(91 + Math.floor(i / 7) * cell, rhythmY + 20 + (i % 7) * (portrait ? cell : 10), cell - 2, portrait ? cell - 2 : 8);
-      });
-    } else if (monthly?.some(value => value > 0)) {
-      ctx.fillStyle = "#befd67"; ctx.font = "600 22px monospace";
-      ctx.fillText("DEFAULT-BRANCH COMMIT RHYTHM", 91, rhythmY);
-      const maximum = Math.max(1, ...monthly), graphHeight = portrait ? 170 : 72;
-      monthly.forEach((value, i) => {
-        const bar = Math.max(2, Math.round((value / maximum) * graphHeight));
-        ctx.fillStyle = i === monthly.indexOf(maximum) ? "#befd67" : "#56865d";
-        ctx.fillRect(91 + i * 75, rhythmY + graphHeight + 12 - bar, 58, bar);
-      });
+  async function share() {
+    if (typeof navigator.share !== "function") { await copy(); return; }
+    try {
+      await navigator.share({ title: `${data.handle} · GitHub Wrapped ${data.year}`, text: caption(), url: storyURL() });
+      setStatus("Full story shared.");
+    } catch (error) {
+      if ((error as Error).name !== "AbortError") await copy();
     }
-    ctx.fillStyle = "#d6e3d9"; ctx.font = "600 26px monospace";
-    ctx.fillText("BUILT BY KUBESIMPLIFY", 91, h - 90);
-    if (through) {
-      ctx.fillStyle = "#bececc"; ctx.font = "600 21px monospace";
-      ctx.textAlign = "right";
-      ctx.fillText(`THROUGH ${through} UTC`, w - 91, h - 90, 370);
-    }
-    canvas.toBlob(blob => {
-      if (!blob) { setStatus("Couldn’t generate this card."); return; }
-      const objectURL = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = objectURL; link.download = `github-wrapped-${year}-${handle.replace(/[^a-z0-9_.-]/gi, "-")}-${format}.png`;
-      link.click(); setTimeout(() => URL.revokeObjectURL(objectURL), 1_000);
-      setStatus(`${w} × ${h} PNG saved`);
-    }, "image/png");
+  }
+  async function exportCards(all: boolean) {
+    setBusy(all ? "pack" : "png");
+    setStatus("");
+    try {
+      const file = async (index: number) => ({
+        name: `${String(index + 1).padStart(2, "0")}-${cardNames[index]}.png`,
+        blob: await encodePng(cardCanvas(data, format, index)),
+      });
+      if (all) {
+        const files = [];
+        for (let i = 0; i < cardNames.length; i++) files.push(await file(i));
+        files.push({name:"story-and-caption.txt",blob:new Blob([caption(), "\n", storyURL(), "\n"], {type:"text/plain"})});
+        saveBlob(await shareZip(files), `${prefix}-${format}-carousel.zip`);
+        setStatus("Carousel downloaded: 4 cards, caption, and story link.");
+      } else {
+        const image = await file(selected);
+        saveBlob(image.blob, `${prefix}-${format}-${image.name}`);
+        setStatus("PNG downloaded.");
+      }
+    } catch { setStatus("The download didn’t finish. Try again or copy the full story link."); }
+    finally { setBusy(null); }
+  }
+  async function render() {
+    const controller = new AbortController();
+    abort.current = controller;
+    setBusy("reel"); setProgress(0); setStatus(""); setReel(undefined);
+    try {
+      const frames = cardNames.map((_, index) => cardCanvas(data, "portrait", index));
+      const clip = await makeReel(frames, controller.signal, setProgress, matchMedia("(prefers-reduced-motion: reduce)").matches);
+      setReel({...clip, url:URL.createObjectURL(clip.blob)});
+      setStatus("Reel ready to preview and download.");
+    } catch (error) {
+      setStatus((error as Error).name === "AbortError" ? "Reel canceled. Keep this tab open while it renders." : (error as Error).message);
+    } finally { setBusy(null); abort.current = null; }
   }
   return (
-    <div className="mt-4 w-full max-w-md rounded-xl bg-[#172621] border border-lime-300/30 px-3 py-3">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="mr-auto font-mono text-xs text-lime-300">SHARE STUDIO</span>
-        <select aria-label="Card format" value={format} onChange={e => setFormat(e.target.value)} className="bg-[#0b1512] rounded border border-white/20 p-2 text-xs"><option value="square">Square · 1:1</option><option value="portrait">Story · 9:16</option></select>
-        <button type="button" onClick={download} className="inline-flex items-center gap-1 rounded bg-lime-300 px-2.5 py-2 text-xs font-bold text-black"><Download size={14} /> PNG</button>
-        <button type="button" onClick={copy} className="inline-flex items-center gap-1 rounded border border-white/25 px-2 py-2 text-xs"><Copy size={14} /> Copy link</button>
+    <section aria-label="Share Studio" className="mt-4 w-full max-w-xl rounded-2xl border border-lime-300/30 bg-[#14231e] p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h2 className="font-mono text-sm font-bold tracking-wide text-lime-300">SHARE STUDIO</h2>
+        <div className="flex gap-1.5">
+          <button type="button" onClick={share} className={action + " bg-lime-300 text-black hover:bg-lime-200"}><Share2 size={14}/> Share full story</button>
+          <button type="button" onClick={copy} className={action} aria-label="Copy link"><Copy size={14}/></button>
+        </div>
       </div>
-      <p role="status" className="mt-1 text-xs text-lime-200">{status}</p>
-      {fallback && <input aria-label="Share link" className="w-full bg-black/30 rounded p-2 mt-1 text-xs" value={fallback} readOnly onFocus={e => e.target.select()} />}
-    </div>
+      <div className="mt-3 flex flex-wrap items-start justify-start gap-3">
+        <div className="w-24 flex-none">
+          <canvas ref={preview} width={1080} height={format === "portrait" ? 1920 : 1080} role="img" aria-label={`${labels[selected]} card preview for ${data.handle}`} className="block h-auto w-full rounded border border-white/20" />
+        </div>
+        <div className="min-w-40 flex-1">
+          <div className="flex flex-wrap gap-2">
+            <select aria-label="Card to preview" value={selected} onChange={e => setSelected(Number(e.target.value))} className="rounded bg-[#0b1512] p-2 text-xs">{labels.map((label,index) => <option key={label} value={index}>{label}</option>)}</select>
+            <select aria-label="Card format" value={format} onChange={e => setFormat(e.target.value as CardFormat)} className="rounded bg-[#0b1512] p-2 text-xs"><option value="square">Square · 1:1</option><option value="portrait">Story · 9:16</option></select>
+          </div>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <button type="button" disabled={!!busy} onClick={() => exportCards(false)} className={action}><Download size={14}/> Save card</button>
+            <button type="button" disabled={!!busy} onClick={() => exportCards(true)} className={action}><Images size={14}/> Download carousel</button>
+            {supported && <button type="button" disabled={!!busy} onClick={render} className={action}><Film size={14}/> Make 12s reel</button>}
+          </div>
+          <p className="mt-2 text-xs text-white/60">Four matching cards. The story link opens every chapter. The reel is silent and never records your screen.</p>
+        </div>
+      </div>
+      {busy === "reel" && <div className="mt-2 flex flex-wrap items-center gap-2"><progress aria-label="Video render progress" max={100} value={progress} /><button type="button" className={action} onClick={() => abort.current?.abort()}>Cancel reel</button></div>}
+      <p role="status" className="mt-2 text-xs text-lime-200">{status}</p>
+      {fallback && <input aria-label="Share link" className="mt-1 w-full rounded bg-black/30 p-2 text-xs" value={fallback} readOnly onFocus={e => e.target.select()} />}
+      {reel && <div className="mt-3 flex flex-wrap items-end gap-2">
+        <video controls playsInline preload="metadata" src={reel.url} className="w-28 rounded-lg" aria-label="Reel preview" />
+        <button type="button" className={action} onClick={() => saveBlob(reel.blob, `${prefix}-reel.${reel.extension}`)}><Download size={14}/> Save {reel.extension.toUpperCase()}</button>
+      </div>}
+    </section>
   );
 }

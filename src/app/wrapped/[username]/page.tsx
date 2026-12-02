@@ -2,7 +2,7 @@
 
 import { CURRENT_YEAR, parseEdition } from "@/lib/edition";
 
-import { useEffect, useState, useCallback, useRef } from "react";
+import { useEffect, useState, useCallback } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, ChevronLeft, Pause, Play, Home } from "lucide-react";
@@ -19,7 +19,6 @@ import PersonalitySlide from "./slides/PersonalitySlide";
 import SummarySlide from "./slides/SummarySlide";
 import AudioPlayer from "@/components/AudioPlayer";
 import ActivityPrint from "@/components/ActivityPrint";
-import VideoRecorder from "@/components/VideoRecorder";
 
 import { generateDemoData, type DeveloperData } from "./utils";
 
@@ -50,7 +49,6 @@ export default function WrappedPage() {
   const [isPaused, setIsPaused] = useState(true);
   const [progress, setProgress] = useState(0);
   const [isRecordingMode, setIsRecordingMode] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
 
 
 
@@ -219,7 +217,6 @@ export default function WrappedPage() {
 
   return (
     <div 
-      ref={containerRef}
       className="min-h-screen w-full flex flex-col items-center justify-center relative overflow-hidden bg-mesh"
     >
       {!isRecordingMode && <p className="absolute z-30 top-[76px] left-0 right-0 text-center font-mono text-[10px] tracking-widest text-lime-300">{year}{data.sample ? " / SAMPLE DATA" : data.period?.isYearToDate ? ` / YEAR TO DATE · ${data.period.through} UTC` : " / FULL YEAR"}</p>}
@@ -349,16 +346,6 @@ export default function WrappedPage() {
       <div className="absolute bottom-4 left-4 text-xs text-gray-600">
         Use ← → arrows to navigate
       </div>
-
-      {/* Video Recorder */}
-      <VideoRecorder
-        year={year}
-        containerRef={containerRef}
-        totalSlides={slides.length}
-        slideDurations={slideDurations}
-        goToSlide={handleNavigateToSlide}
-        showButton={isSummarySlide}
-      />
 
       {/* Lofi Music Player */}
       <AudioPlayer />

@@ -5,7 +5,8 @@ A year in public GitHub activity, told as a chapter-by-chapter story. Built by S
 - Choose a **developer** or a **repository**, then paste a handle, repo slug, or direct GitHub URL.
 - The **2026 edition** shows activity through the current UTC date. The **2025 archive** uses the full calendar year.
 - Explore a developer’s activity calendar by month, or follow a repository’s releases, contributors, and activity.
-- Export square (1080 × 1080) and portrait (1080 × 1920) PNGs, or copy a link to the selected edition. Existing chapter and video exports remain available where supported.
+- Open Share Studio in the final chapter. Share the full story or save a square (1080 × 1080) or portrait (1080 × 1920) card. The cover turns the selected year’s activity into a unique print. The reel’s opening is chosen from each story’s own activity, and later chapters show the busiest month, work mix, and what was built or shipped. Partial commit history is labeled.
+- The carousel ZIP includes four numbered PNGs, a caption, and the story link. Supported browsers can render a silent 16-second vertical reel directly in the tab, with no screen sharing, microphone, or upload. Keep the tab active while it renders.
 - The explicitly labeled samples work without a GitHub token. Octocat’s real recap is not replaced by sample data.
 
 ## Run locally

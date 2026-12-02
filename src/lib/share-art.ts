@@ -1,3 +1,5 @@
+import { reelTagline } from "./share-metrics";
+
 const integer = new Intl.NumberFormat("en");
 
 export type StoryArt = {
@@ -68,6 +70,7 @@ export function drawCard(context: CanvasRenderingContext2D, data: StoryArt, form
     } else {
       label(data.hook[1].toUpperCase(), 81, 959, 898, vermilion, 24);
     }
+    if (portrait) label(reelTagline(data.handle, data.year, data.hook), 81, 1732, 898, vermilion, 28);
     const footer = data.through ? `THROUGH ${data.through} UTC` : "FULL-YEAR EDITION";
     label(`${footer}  /  GITHUB WRAPPED`, 81, h - 73, 898, ink, 22);
     return;

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 
 const GITHUB_GRAPHQL_API = "https://api.github.com/graphql";
-const CURRENT_YEAR = 2025;
+import { editionWindow, parseEdition, validOwner } from "@/lib/edition";
 
 // GraphQL query with commit contributions by repository
 const DEVELOPER_QUERY = `
@@ -38,6 +38,7 @@ query DeveloperWrapped($login: String!, $from: DateTime!, $to: DateTime!) {
         repository {
           name
           nameWithOwner
+          isPrivate
         }
         contributions {
           totalCount
@@ -48,6 +49,7 @@ query DeveloperWrapped($login: String!, $from: DateTime!, $to: DateTime!) {
         repository {
           name
           nameWithOwner
+          isPrivate
         }
         contributions {
           totalCount
@@ -66,33 +68,16 @@ query DeveloperWrapped($login: String!, $from: DateTime!, $to: DateTime!) {
       }
     }
     
-    repositories(first: 20, ownerAffiliations: OWNER, orderBy: { field: STARGAZERS, direction: DESC }) {
+    repositories(first: 20, privacy: PUBLIC, ownerAffiliations: OWNER, orderBy: { field: STARGAZERS, direction: DESC }) {
       totalCount
       nodes {
         name
         nameWithOwner
         description
+        isPrivate
         stargazerCount
         forkCount
         primaryLanguage { name color }
-      }
-    }
-  }
-}
-`;
-
-// Separate query just for languages (lighter)
-const LANGUAGES_QUERY = `
-query UserLanguages($login: String!) {
-  user(login: $login) {
-    repositories(first: 20, ownerAffiliations: OWNER, orderBy: { field: STARGAZERS, direction: DESC }) {
-      nodes {
-        languages(first: 3, orderBy: { field: SIZE, direction: DESC }) {
-          edges {
-            size
-            node { name color }
-          }
-        }
       }
     }
   }
@@ -107,12 +92,13 @@ async function graphql(query: string, variables: Record<string, any>, token: str
       "Content-Type": "application/json",
     },
     body: JSON.stringify({ query, variables }),
+    signal: AbortSignal.timeout(8_000),
   });
 
   const data = await response.json();
   
-  if (data.errors) {
-    const errorMsg = data.errors[0]?.message || "GraphQL query failed";
+  if (!response.ok || data.errors) {
+    const errorMsg = data.errors?.[0]?.message || "GraphQL query failed";
     if (errorMsg.includes("Resource") || errorMsg.includes("limit") || errorMsg.includes("timeout")) {
       throw new Error("GitHub API resource limits exceeded. Please try again in a few minutes.");
     }
@@ -122,7 +108,7 @@ async function graphql(query: string, variables: Record<string, any>, token: str
   return data.data;
 }
 
-function processUserData(user: any, languageData: any, year: number) {
+function processUserData(user: any, year: number, period: ReturnType<typeof editionWindow>) {
   const contrib = user.contributionsCollection;
   const calendar = contrib.contributionCalendar;
   
@@ -133,6 +119,7 @@ function processUserData(user: any, languageData: any, year: number) {
   
   calendar.weeks.forEach((week: any) => {
     week.contributionDays.forEach((day: any) => {
+      if (!day.date.startsWith(`${year}-`) || day.date > period.through) return;
       allDays.push(day);
       weekdayDist[day.weekday] += day.contributionCount;
       const month = day.date.substring(0, 7);
@@ -157,7 +144,7 @@ function processUserData(user: any, languageData: any, year: number) {
   // Current streak: count backwards from today
   // Sort days by date to ensure chronological order
   const sortedDays = [...allDays].sort((a, b) => a.date.localeCompare(b.date));
-  const today = new Date().toISOString().split('T')[0];
+  const today = period.through;
   
   // Find the last day with actual data (today or before)
   let startIdx = sortedDays.length - 1;
@@ -200,12 +187,12 @@ function processUserData(user: any, languageData: any, year: number) {
     }
   });
 
-  // Process languages from 2025 CONTRIBUTED repos (not owned repos)
-  // This shows what languages you ACTUALLY WORKED WITH this year
+  // Process languages from sampled contributed repos (not owned repos)
+  // This estimates language mix from public repositories’ primary languages.
   const langMap = new Map<string, { commits: number; color: string; repoCount: number }>();
   
-  const commitContribs2025 = contrib.commitContributionsByRepository || [];
-  commitContribs2025.forEach((item: any) => {
+  const sampledCommitRepos = contrib.commitContributionsByRepository || [];
+  sampledCommitRepos.forEach((item: any) => {
     const repo = item.repository;
     // Skip private repos
     if (repo.isPrivate) return;
@@ -238,7 +225,7 @@ function processUserData(user: any, languageData: any, year: number) {
   const isSpecialist = topLang && parseFloat(topLang.percentage) > 70;
 
   // Calculate impact
-  const repos = user.repositories.nodes || [];
+  const repos = (user.repositories.nodes || []).filter((repo: any) => !repo.isPrivate);
   const totalStars = repos.reduce((sum: number, r: any) => sum + (r.stargazerCount || 0), 0);
   const totalForks = repos.reduce((sum: number, r: any) => sum + (r.forkCount || 0), 0);
   const topRepo = repos[0];
@@ -259,6 +246,7 @@ function processUserData(user: any, languageData: any, year: number) {
   // Add commit contributions
   const commitContribs = contrib.commitContributionsByRepository || [];
   commitContribs.forEach((item: any) => {
+    if (item.repository.isPrivate) return;
     const key = item.repository.nameWithOwner;
     const isOwn = item.repository.owner?.login === user.login;
     const existing = repoContribMap.get(key) || {
@@ -276,6 +264,7 @@ function processUserData(user: any, languageData: any, year: number) {
   // Add PR contributions
   const prContribs = contrib.pullRequestContributionsByRepository || [];
   prContribs.forEach((item: any) => {
+    if (item.repository.isPrivate) return;
     const key = item.repository.nameWithOwner;
     const existing = repoContribMap.get(key) || {
       name: item.repository.name,
@@ -292,6 +281,7 @@ function processUserData(user: any, languageData: any, year: number) {
   // Add issue contributions
   const issueContribs = contrib.issueContributionsByRepository || [];
   issueContribs.forEach((item: any) => {
+    if (item.repository.isPrivate) return;
     const key = item.repository.nameWithOwner;
     const existing = repoContribMap.get(key) || {
       name: item.repository.name,
@@ -349,6 +339,7 @@ function processUserData(user: any, languageData: any, year: number) {
   return {
     type: "developer",
     year,
+    period,
     user: {
       login: user.login,
       name: user.name || user.login,
@@ -366,11 +357,12 @@ function processUserData(user: any, languageData: any, year: number) {
       reposContributedTo,
     },
     activity: {
+      calendar: sortedDays.map(({ date, contributionCount }) => ({ date, count: contributionCount })),
       longestStreak,
       currentStreak,
       busiestDay: dayNames[busiestDayIdx],
       busiestDayCount,
-      busiestHour: 14,
+
       peakMonth,
       peakMonthCount,
       totalActiveDays: activeDays,
@@ -582,8 +574,9 @@ export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
   const username = searchParams.get("username");
   
-  if (!username) {
-    return NextResponse.json({ error: "Username is required" }, { status: 400 });
+  const year = parseEdition(searchParams.get("year"));
+  if (!year || !username || !validOwner(username)) {
+    return NextResponse.json({ error: "Enter a valid GitHub username and edition" }, { status: 400 });
   }
 
   const token = process.env.GITHUB_TOKEN;
@@ -595,9 +588,8 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const year = CURRENT_YEAR;
-    const from = `${year}-01-01T00:00:00Z`;
-    const to = `${year}-12-31T23:59:59Z`;
+    const period = editionWindow(year);
+    const { from, to } = period;
 
     // Main query
     const data = await graphql(DEVELOPER_QUERY, { login: username, from, to }, token);
@@ -606,21 +598,10 @@ export async function GET(request: NextRequest) {
       return NextResponse.json({ error: `User "${username}" not found` }, { status: 404 });
     }
 
-    // Separate languages query (lighter)
-    let languageData = null;
-    try {
-      languageData = await graphql(LANGUAGES_QUERY, { login: username }, token);
-    } catch {
-      // Continue without language data if it fails
-    }
+    const wrappedData = processUserData(data.user, year, period);
 
-    const wrappedData = processUserData(data.user, languageData, year);
-    
     return NextResponse.json(wrappedData);
-  } catch (error: any) {
-    console.error("API Error:", error);
-    return NextResponse.json({ 
-      error: error.message || "Failed to fetch data" 
-    }, { status: 500 });
+  } catch {
+    return NextResponse.json({ error: "GitHub data is temporarily unavailable. Try again shortly." }, { status: 502 });
   }
 }

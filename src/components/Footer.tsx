@@ -4,7 +4,7 @@ import { Twitter } from "lucide-react";
 
 export default function Footer() {
   return (
-    <footer className="fixed bottom-0 left-0 right-0 z-30 py-3 px-4 bg-gradient-to-t from-[#0a0f0d] to-transparent">
+    <footer className="relative z-30 py-3 px-4 bg-gradient-to-t from-[#0a0f0d] to-transparent">
       <div className="max-w-5xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2">
         {/* Powered by Kubesimplify */}
         <div className="flex items-center gap-2">

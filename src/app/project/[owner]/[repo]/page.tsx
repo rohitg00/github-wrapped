@@ -1,7 +1,9 @@
 "use client";
 
+import { CURRENT_YEAR, editionWindow, parseEdition } from "@/lib/edition";
+
 import { useEffect, useState, useCallback } from "react";
-import { useParams } from "next/navigation";
+import { useParams, useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { ChevronRight, ChevronLeft, Pause, Play, Home } from "lucide-react";
 import Link from "next/link";
@@ -19,6 +21,8 @@ import AudioPlayer from "@/components/AudioPlayer";
 export interface ProjectData {
   type: string;
   year: number;
+  period?: { isYearToDate: boolean; through: string };
+  sample?: boolean;
   repository: {
     name: string;
     nameWithOwner: string;
@@ -36,17 +40,17 @@ export interface ProjectData {
     license: string | null;
   };
   stats: {
-    stars: { total: number; gained2025: number };
-    forks: { total: number; gained2025: number };
+    stars: { total: number; gainedInYear: number };
+    forks: { total: number; gainedInYear: number };
     watchers: number;
-    issues: { total: number; open: number; closed: number; created2025: number };
-    pullRequests: { total: number; open: number; merged: number; created2025: number; merged2025: number };
-    commits: { total2025: number; monthly: Record<string, number>; weekly: Array<{ week: string; count: number }> };
-    contributors: { total: number; total2025?: number; top: Array<{ login: string; avatarUrl: string; contributions: number }> };
+    issues: { total: number; open: number; closed: number; createdInYear: number };
+    pullRequests: { total: number; open: number; merged: number; createdInYear: number; mergedInYear: number };
+    commits: { totalInYear: number; monthly: Record<string, number>; sampleComplete?: boolean; weekly: Array<{ week: string; count: number }> };
+    contributors: { total: number; totalInYear?: number; top: Array<{ login: string; avatarUrl: string; contributions: number }> };
   };
   releases: {
-    count2025: number;
-    totalDownloads2025: number;
+    countInYear: number;
+    assetDownloadsForYearReleases: number;
     releases: Array<{
       name: string;
       tagName: string;
@@ -69,19 +73,26 @@ export interface ProjectData {
   };
 }
 
-export default function ProjectWrappedPage() {
-  const params = useParams();
-  const owner = params.owner as string;
-  const repo = params.repo as string;
+function projectSample(year: number): ProjectData {
+  const period = editionWindow(year);
+  const monthly = Object.fromEntries([25, 32, 41, 23, 20, 38, 44, 62, 54, 61, 71, 14]
+    .slice(0, Number(period.through.slice(5, 7))).map((count, i) => [`${year}-${String(i + 1).padStart(2, "0")}`, count]));
+  return {
+    type: "project", year, period, sample: true,
+    repository: { name: "example-project", nameWithOwner: "octocat/example-project", description: "An illustrative open-source project and its community.", url: "https://github.com/octocat", createdAt: "2024-02-09T12:00:00Z",
+      owner: { login: "octocat", avatarUrl: "", name: "Octocat" }, primaryLanguage: { name: "Go", color: "#00add8" }, languages: [{ name: "Go", color:"#00add8", percentage:"100.0" }], topics: ["kubernetes", "open-source"], license: "Apache-2.0" },
+    stats: { stars: { total: 1220, gainedInYear: 418 }, forks: { total: 95, gainedInYear: 38 }, watchers: 0,
+      issues: { total: 0, open: 0, closed: 0, createdInYear: 95 },
+      pullRequests: { total: 0, open: 0, merged: 0, createdInYear: 197, mergedInYear: 173 },
+      commits: { totalInYear: Object.values(monthly).reduce((a, b) => a + b, 0), monthly, sampleComplete: true, weekly: [] },
+      contributors: { total: 21, totalInYear: 21, top: [] } },
+    releases: { countInYear: 6, assetDownloadsForYearReleases: 8420, releases: [{ name:"Version 1.0", tagName:"v1.0.0", publishedAt:`${year}-06-01T00:00:00Z`, downloads: 3120, assets: [] }] },
+    activity: { monthlyCommits: monthly, weeklyCommits: [] },
+    personality: { archetype:"growing-project", title:"The Community Builder", emoji:"🌱", tagline:"Better because you built it together.", description:"A growing open-source community.", traits: [] },
+  };
+}
 
-  const [data, setData] = useState<ProjectData | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [currentSlide, setCurrentSlide] = useState(0);
-  const [isPaused, setIsPaused] = useState(false);
-  const [progress, setProgress] = useState(0);
-
-  const slides = [
+const slides = [
     { component: ProjectIntroSlide, duration: 6000 },
     { component: ProjectStatsSlide, duration: 8000 },
     { component: ProjectContributorsSlide, duration: 7000 },
@@ -90,6 +101,24 @@ export default function ProjectWrappedPage() {
     { component: ProjectImpactSlide, duration: 7000 },
     { component: ProjectSummarySlide, duration: 0 },
   ];
+
+export default function ProjectWrappedPage() {
+  const params = useParams();
+  const searchParams = useSearchParams();
+  const owner = params.owner as string;
+  const repo = params.repo as string;
+
+  const demo = searchParams.get("demo") === "true";
+  const year = parseEdition(searchParams.get("year")) ?? CURRENT_YEAR;
+
+  const [data, setData] = useState<ProjectData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(true);
+  const [progress, setProgress] = useState(0);
+
+
 
   const currentDuration = slides[currentSlide]?.duration || 0;
 
@@ -100,7 +129,8 @@ export default function ProjectWrappedPage() {
         setLoading(true);
         setError(null);
         
-        const response = await fetch(`/api/project?owner=${encodeURIComponent(owner)}&name=${encodeURIComponent(repo)}`);
+        if (demo) { setData(projectSample(year)); return; }
+        const response = await fetch(`/api/project?owner=${encodeURIComponent(owner)}&name=${encodeURIComponent(repo)}&year=${year}`);
         const result = await response.json();
         
         if (!response.ok) {
@@ -117,7 +147,7 @@ export default function ProjectWrappedPage() {
     }
     
     loadData();
-  }, [owner, repo]);
+  }, [owner, repo, year, demo]);
 
   const handleNext = useCallback(() => {
     if (currentSlide < slides.length - 1) {
@@ -162,6 +192,7 @@ export default function ProjectWrappedPage() {
   // Keyboard navigation
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLElement && e.target.closest("input, select, textarea, button, a, [contenteditable]")) return;
       if (e.key === "ArrowRight" || e.key === " ") {
         e.preventDefault();
         handleNext();
@@ -225,10 +256,12 @@ export default function ProjectWrappedPage() {
         <div className="absolute bottom-0 right-0 w-1/2 h-1/2 bg-gradient-radial from-cyan-900/20 to-transparent" />
       </div>
 
+      {data && <p className="absolute z-30 top-[76px] left-0 right-0 text-center font-mono text-[10px] tracking-widest text-lime-300">{year}{data.sample ? " / SAMPLE DATA" : data.period?.isYearToDate ? ` / YEAR TO DATE · ${data.period.through} UTC` : " / FULL YEAR"}</p>}
       {/* Top Controls */}
       <div className="absolute top-6 right-6 z-50 flex items-center gap-3">
         <button
-          onClick={() => setIsPaused(prev => !prev)}
+          aria-label={isPaused ? "Play story" : "Pause story"}
+            onClick={() => setIsPaused(prev => !prev)}
           className="p-3 rounded-full bg-white/5 hover:bg-white/10 border border-emerald-500/20 transition-all"
         >
           {isPaused ? <Play className="w-5 h-5 text-white" /> : <Pause className="w-5 h-5 text-white" />}
@@ -260,7 +293,7 @@ export default function ProjectWrappedPage() {
       </div>
 
       {/* Main Content */}
-      <div className="w-full max-w-5xl h-screen flex items-center justify-center px-4 py-20">
+      <div className="w-full max-w-5xl min-h-[100svh] flex items-center justify-center px-4 pt-24 pb-28">
         <AnimatePresence mode="wait">
           <motion.div
             key={currentSlide}
@@ -288,7 +321,7 @@ export default function ProjectWrappedPage() {
       {/* Navigation Controls */}
       <div className="absolute bottom-8 left-0 right-0 flex justify-center items-center gap-8 z-40">
         <button
-          onClick={handlePrev}
+          aria-label="Previous chapter" onClick={handlePrev}
           disabled={currentSlide === 0}
           className={`p-3 rounded-full transition-all ${
             currentSlide === 0
@@ -303,6 +336,8 @@ export default function ProjectWrappedPage() {
           {slides.map((_, idx) => (
             <button
               key={idx}
+              aria-label={`Chapter ${idx + 1}`}
+              aria-current={idx === currentSlide ? "step" : undefined}
               onClick={() => {
                 setCurrentSlide(idx);
                 setProgress(0);
@@ -318,7 +353,7 @@ export default function ProjectWrappedPage() {
 
         {currentSlide < slides.length - 1 && (
           <button
-            onClick={handleNext}
+            aria-label="Next chapter" onClick={handleNext}
             className="p-3 rounded-full bg-white/5 hover:bg-white/10 border border-emerald-500/20 text-white transition-all"
           >
             <ChevronRight className="w-6 h-6" />

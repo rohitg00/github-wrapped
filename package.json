@@ -1,27 +1,22 @@
 {
-  "name": "temp_app",
-  "version": "0.1.0",
+  "name": "github-wrapped",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test": "node --test tests/*.test.mjs",
+    "test:routes": "bash tests/run-production-routes.sh"
   },
   "dependencies": {
-    "@tanstack/react-query": "^5.90.12",
     "canvas-confetti": "^1.9.4",
-    "clsx": "^2.1.1",
-    "date-fns": "^4.1.0",
     "framer-motion": "^12.23.26",
     "lucide-react": "^0.561.0",
-    "next": "16.0.10",
-    "next-auth": "^4.24.13",
-    "octokit": "^5.0.5",
-    "react": "19.2.1",
-    "react-dom": "19.2.1",
-    "recharts": "^3.5.1",
-    "tailwind-merge": "^3.4.0"
+    "next": "16.4.6",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
@@ -31,9 +26,15 @@
     "@types/react-dom": "^19",
     "autoprefixer": "^10.4.22",
     "eslint": "^9",
-    "eslint-config-next": "16.0.10",
+    "eslint-config-next": "16.4.6",
     "postcss": "^8.5.6",
     "tailwindcss": "^4.1.18",
     "typescript": "^5"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "overrides": {
+    "source-map-js": "1.3.0"
   }
 }

@@ -63,7 +63,7 @@ export default function IntroSlide({ data, onNext }: Props) {
         transition={{ delay: 0.7 }}
         className="text-4xl md:text-6xl lg:text-7xl font-bold mb-4 leading-tight"
       >
-        Your <span className="text-gradient">2025</span>
+        Your <span className="text-gradient">{data.year}</span>
         <br />
         <span className="text-gradient">GitHub Wrapped</span>
       </motion.h1>

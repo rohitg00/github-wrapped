@@ -14,12 +14,12 @@ export default function ProjectActivitySlide({ data }: Props) {
   
   // Safely get monthly data
   const monthlyCommits = activity?.monthlyCommits || {};
-  const totalCommits = stats?.commits?.total2025 || 0;
+  const totalCommits = stats?.commits?.totalInYear || 0;
   
   // Get monthly data sorted
   const monthNames = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const monthlyData = monthNames.map((name, index) => {
-    const key = `2025-${String(index + 1).padStart(2, '0')}`;
+    const key = `${data.year}-${String(index + 1).padStart(2, '0')}`;
     return {
       name,
       commits: monthlyCommits[key] || 0,
@@ -41,9 +41,10 @@ export default function ProjectActivitySlide({ data }: Props) {
         animate={{ opacity: 1, y: 0 }}
         className="text-xl md:text-2xl text-gray-400 mb-2"
       >
-        Commit activity in 2025
+        Default-branch commits in {data.year}
       </motion.p>
 
+      {stats.commits.sampleComplete === false && <p className="text-xs text-amber-200 text-center my-2">Monthly bars show the available sample, up to 1,200 commits.</p>}
       {/* Total Commits */}
       <motion.div
         initial={{ scale: 0.5, opacity: 0 }}

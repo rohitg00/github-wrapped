@@ -1,5 +1,7 @@
 "use client";
 
+import ShareStudio from "@/components/ShareStudio";
+
 import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { Download, Twitter, RotateCcw, Star, GitPullRequest, Users, Tag, Flame, Images, Loader2 } from "lucide-react";
@@ -20,6 +22,7 @@ export default function ProjectSummarySlide({ data }: Props) {
   const [downloadProgress, setDownloadProgress] = useState(0);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const duration = 4000;
     const animationEnd = Date.now() + duration;
     const colors = ["#10b981", "#06b6d4", "#14b8a6", "#22d3ee", "#fbbf24"];
@@ -45,16 +48,16 @@ export default function ProjectSummarySlide({ data }: Props) {
   const repoName = data.repository?.name || "Project";
   const fullName = data.repository?.nameWithOwner || "owner/repo";
   const avatarUrl = data.repository?.owner?.avatarUrl || "";
-  const starsGained = data.stats?.stars?.gained2025 || 0;
+  const starsGained = data.stats?.stars?.gainedInYear || 0;
   const totalStars = data.stats?.stars?.total || 0;
-  const contributors = data.stats?.contributors?.total2025 || data.stats?.contributors?.total || 0;
-  const mergedPRs = data.stats?.pullRequests?.merged2025 || 0;
-  const totalCommits = data.stats?.commits?.total2025 || 0;
-  const totalReleases = data.releases?.count2025 || 0;
-  const totalDownloads = data.releases?.totalDownloads2025 || 0;
-  const forksGained = data.stats?.forks?.gained2025 || 0;
-  const totalPRs = data.stats?.pullRequests?.created2025 || 0;
-  const totalIssues = data.stats?.issues?.created2025 || 0;
+  const contributors = data.stats?.contributors?.totalInYear ?? 0;
+  const mergedPRs = data.stats?.pullRequests?.mergedInYear || 0;
+  const totalCommits = data.stats?.commits?.totalInYear || 0;
+  const totalReleases = data.releases?.countInYear || 0;
+  const totalDownloads = data.releases?.assetDownloadsForYearReleases || 0;
+  const forksGained = data.stats?.forks?.gainedInYear || 0;
+  const totalPRs = data.stats?.pullRequests?.createdInYear || 0;
+  const totalIssues = data.stats?.issues?.createdInYear || 0;
   const personality = data.personality || { title: "Innovator", emoji: "🚀", tagline: "Building the future" };
 
   // Generate card image using Canvas API
@@ -120,7 +123,7 @@ export default function ProjectSummarySlide({ data }: Props) {
     // Subtitle
     ctx.fillStyle = "rgba(255,255,255,0.8)";
     ctx.font = `${12 * scale}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText("2025 Project Wrapped", width/2, 175 * scale);
+    ctx.fillText(`${data.year} Project Wrapped`, width/2, 175 * scale);
     
     // Stats box
     ctx.fillStyle = "#0d1512";
@@ -192,7 +195,7 @@ export default function ProjectSummarySlide({ data }: Props) {
     
     ctx.fillStyle = "#6b7280";
     ctx.textAlign = "right";
-    ctx.fillText("github-wrapped-five.vercel.app", width - 40 * scale, 495 * scale);
+    ctx.fillText("GitHub Wrapped", width - 40 * scale, 495 * scale);
     
     return canvas.toDataURL("image/png");
   };
@@ -205,7 +208,7 @@ export default function ProjectSummarySlide({ data }: Props) {
       const imageUrl = await generateCardImage();
       
       const link = document.createElement("a");
-      link.download = `github-wrapped-2025-${fullName.replace("/", "-")}.png`;
+      link.download = `github-wrapped-${data.year}-${fullName.replace("/", "-")}.png`;
       link.href = imageUrl;
       document.body.appendChild(link);
       link.click();
@@ -226,12 +229,12 @@ export default function ProjectSummarySlide({ data }: Props) {
     
     try {
       const slideData = [
-        { title: repoName, subtitle: "2025 Project Wrapped", emoji: "📦", stat: "", color1: "#059669", color2: "#0891b2" },
+        { title: repoName, subtitle: `${data.year} Project Wrapped`, emoji: "📦", stat: "", color1: "#059669", color2: "#0891b2" },
         { title: "Stars Gained", subtitle: "Community recognition", emoji: "⭐", stat: starsGained.toLocaleString(), color1: "#ca8a04", color2: "#d97706" },
         { title: "Contributors", subtitle: `Building together`, emoji: "👥", stat: contributors.toLocaleString(), color1: "#059669", color2: "#0d9488" },
-        { title: "Releases", subtitle: `${formatNumber(totalDownloads)} downloads`, emoji: "🏷️", stat: totalReleases.toLocaleString(), color1: "#7c3aed", color2: "#a855f7" },
+        { title: "Releases", subtitle: `${formatNumber(totalDownloads)} lifetime asset downloads`, emoji: "🏷️", stat: totalReleases.toLocaleString(), color1: "#7c3aed", color2: "#a855f7" },
         { title: "Activity", subtitle: `${totalPRs.toLocaleString()} PRs, ${totalIssues.toLocaleString()} issues`, emoji: "📊", stat: `${totalCommits.toLocaleString()} commits`, color1: "#0891b2", color2: "#2563eb" },
-        { title: "Impact", subtitle: `${forksGained.toLocaleString()} forks in 2025`, emoji: "🚀", stat: `${totalStars.toLocaleString()} total stars`, color1: "#d97706", color2: "#ea580c" },
+        { title: "Impact", subtitle: `${forksGained.toLocaleString()} forks in ${data.year}`, emoji: "🚀", stat: `${totalStars.toLocaleString()} total stars`, color1: "#d97706", color2: "#ea580c" },
         { title: personality.title, subtitle: personality.tagline, emoji: personality.emoji, stat: "", color1: "#059669", color2: "#0891b2" },
       ];
       
@@ -242,7 +245,7 @@ export default function ProjectSummarySlide({ data }: Props) {
         const imageUrl = await generateSlideImage(slide);
         
         const link = document.createElement("a");
-        link.download = `github-wrapped-2025-${fullName.replace("/", "-")}-slide-${i + 1}.png`;
+        link.download = `github-wrapped-${data.year}-${fullName.replace("/", "-")}-slide-${i + 1}.png`;
         link.href = imageUrl;
         document.body.appendChild(link);
         link.click();
@@ -261,10 +264,10 @@ export default function ProjectSummarySlide({ data }: Props) {
   };
 
   const handleShare = () => {
-    const text = `📦 ${repoName} - 2025 Project Wrapped:\n\n⭐ ${starsGained.toLocaleString()} stars gained\n👥 ${contributors.toLocaleString()} contributors\n🔀 ${mergedPRs.toLocaleString()} PRs merged\n📦 ${formatNumber(totalDownloads)} downloads\n\n${personality.emoji} "${personality.title}"\n\nGet yours at https://github-wrapped-five.vercel.app`;
+    const text = `${data.sample ? "Sample data · " : ""}📦 ${repoName} - ${data.year} Project Wrapped:\n\n⭐ ${starsGained < 0 ? "Yearly star count unavailable" : starsGained.toLocaleString() + " stars added"}\n👥 ${contributors.toLocaleString()} contributors\n🔀 ${mergedPRs.toLocaleString()} PRs merged\n📦 ${formatNumber(totalDownloads)} lifetime asset downloads for this edition’s releases\n\n${personality.emoji} "${personality.title}"\n\nSee the story: ${window.location.href}`;
 
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const statsForDisplay = [
@@ -308,7 +311,7 @@ export default function ProjectSummarySlide({ data }: Props) {
             )}
           </div>
           <h2 className="relative text-lg font-black text-white text-center mt-2">{repoName}</h2>
-          <p className="relative text-white/80 text-center text-xs">2025 Project Wrapped</p>
+          <p className="relative text-white/80 text-center text-xs">{data.year} Project Wrapped</p>
         </div>
 
         <div className="relative -mt-8 mx-4">
@@ -345,11 +348,13 @@ export default function ProjectSummarySlide({ data }: Props) {
               Powered by Kubesimplify
             </div>
             <div className="text-[8px] font-mono text-gray-500">
-              github-wrapped-five.vercel.app
+              {data.sample ? "Sample data" : "GitHub Wrapped"}
             </div>
           </div>
         </div>
       </motion.div>
+
+      <ShareStudio year={data.year} handle={fullName} kind="repository" sample={data.sample} through={data.period?.isYearToDate ? data.period.through : undefined} monthly={Array.from({ length: 12 }, (_, i) => data.activity.monthlyCommits[`${data.year}-${String(i + 1).padStart(2, "0")}`] ?? 0)} stats={[[String(mergedPRs), "PRs merged"], [String(totalCommits), "Commits"], [String(totalReleases), "Releases"], [starsGained < 0 ? "Unavailable" : String(starsGained), "Stars added"]]} />
 
       {/* Action Buttons */}
       <motion.div
@@ -510,7 +515,7 @@ async function generateSlideImage(
   ctx.fillText("Powered by Kubesimplify", 80, size - 60);
   
   ctx.textAlign = "right";
-  ctx.fillText("github-wrapped-five.vercel.app", size - 80, size - 60);
+  ctx.fillText("GitHub Wrapped", size - 80, size - 60);
   
   return canvas.toDataURL("image/png");
 }

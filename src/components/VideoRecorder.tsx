@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Video, Download, X, Loader2, Play, Square, Monitor } from "lucide-react";
 
 interface Props {
+  year: number;
   containerRef: React.RefObject<HTMLElement | null>;
   totalSlides: number;
   slideDurations: number[];
@@ -12,7 +13,7 @@ interface Props {
   showButton: boolean;
 }
 
-export default function VideoRecorder({ totalSlides, slideDurations, goToSlide, showButton }: Props) {
+export default function VideoRecorder({ year, totalSlides, slideDurations, goToSlide, showButton }: Props) {
   const [showModal, setShowModal] = useState(false);
   const [phase, setPhase] = useState<"idle"|"recording"|"processing"|"done">("idle");
   const [videoBlob, setVideoBlob] = useState<Blob | null>(null);
@@ -127,7 +128,7 @@ export default function VideoRecorder({ totalSlides, slideDurations, goToSlide, 
     const url = URL.createObjectURL(videoBlob);
     const a = document.createElement("a");
     a.href = url;
-    a.download = "github-wrapped-2025.webm";
+    a.download = `github-wrapped-${year}.webm`;
     a.click();
     URL.revokeObjectURL(url);
   };

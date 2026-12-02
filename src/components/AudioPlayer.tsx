@@ -13,7 +13,9 @@ export default function AudioPlayer() {
 
   useEffect(() => {
     // Try local audio file first
-    const audio = new Audio("/audio/lofi-beats.mp3");
+    const audio = new Audio();
+    audio.preload = "none";
+    audio.src = "/audio/lofi-beats.mp3";
     audio.loop = true;
     audio.volume = 0.3;
     audioRef.current = audio;

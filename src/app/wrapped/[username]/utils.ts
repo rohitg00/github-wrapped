@@ -1,7 +1,11 @@
+import { CURRENT_YEAR, editionWindow } from "@/lib/edition";
+
 // Types
 export interface DeveloperData {
   type: string;
   year: number;
+  period?: ReturnType<typeof editionWindow>;
+  sample?: boolean;
   user: {
     login: string;
     name: string;
@@ -26,7 +30,7 @@ export interface DeveloperData {
     currentStreak: number;
     busiestDay: string;
     busiestDayCount: number;
-    busiestHour: number;
+    calendar?: Array<{ date: string; count: number }>;
     peakMonth: string;
     peakMonthCount: number;
     totalActiveDays: number;
@@ -88,12 +92,18 @@ export interface DeveloperData {
   };
 }
 
-export const CURRENT_YEAR = 2025;
+export function generateDemoData(year: number = CURRENT_YEAR): DeveloperData {
+  const period = editionWindow(year);
+  const calendar = Array.from({ length: 365 }, (_, i) => ({
+    date: new Date(Date.UTC(year, 0, i + 1)).toISOString().slice(0, 10),
+    count: i % 11 < 6 ? 0 : (i * 13) % 14 + 1,
+  })).filter(day => day.date <= period.through);
 
-export function generateDemoData(): DeveloperData {
   return {
     type: "developer",
-    year: CURRENT_YEAR,
+    year,
+    period,
+    sample: true,
     user: {
       login: "octocat",
       name: "The Octocat",
@@ -115,8 +125,8 @@ export function generateDemoData(): DeveloperData {
       currentStreak: 12,
       busiestDay: "Tuesday",
       busiestDayCount: 623,
-      busiestHour: 14,
-      peakMonth: "2025-03",
+      calendar,
+      peakMonth: `${year}-03`,
       peakMonthCount: 412,
       totalActiveDays: 147,
       totalDays: 165,

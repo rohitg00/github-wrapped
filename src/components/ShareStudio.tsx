@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Copy, Download, Film, Images, Share2 } from "lucide-react";
 import { cardCanvas, cardNames, drawCard, encodePng, saveBlob, type CardFormat, type StoryArt } from "@/lib/share-art";
+import { reelTagline } from "@/lib/share-metrics";
 import { shareZip } from "@/lib/share-pack";
 import { makeReel, reelFormat, REEL_SECONDS } from "@/lib/share-reel";
 
@@ -16,6 +17,8 @@ export default function ShareStudio(data: StoryArt) {
   const [fallback, setFallback] = useState("");
   const [busy, setBusy] = useState<"pack"|"png"|"reel"|null>(null);
   const [progress, setProgress] = useState(0);
+  const [sound, setSound] = useState(true);
+  const [canSound, setCanSound] = useState(false);
   const [supported, setSupported] = useState(false);
   const [reel, setReel] = useState<{url: string; file: File; extension: string; nativeShare: boolean}>();
   const preview = useRef<HTMLCanvasElement>(null);
@@ -29,6 +32,7 @@ export default function ShareStudio(data: StoryArt) {
   useEffect(() => {
     const node = preview.current;
     setSupported(Boolean(node && reelFormat(node)));
+    setCanSound(Boolean(node && typeof AudioContext !== "undefined" && reelFormat(node, true)));
     return () => abort.current?.abort();
   }, []);
   useEffect(() => () => { if (reel) URL.revokeObjectURL(reel.url); }, [reel]);
@@ -89,7 +93,7 @@ export default function ShareStudio(data: StoryArt) {
     setBusy("reel"); setProgress(0); setStatus(""); setReel(undefined);
     try {
       const frames = cardNames.map((_, index) => cardCanvas(data, "portrait", index));
-      const clip = await makeReel(frames, data, controller.signal, setProgress, matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const clip = await makeReel(frames, data, controller.signal, setProgress, matchMedia("(prefers-reduced-motion: reduce)").matches, canSound && sound);
       const file = new File([clip.blob], `${prefix}-reel.${clip.extension}`, {type:clip.blob.type});
       let nativeShare = false;
       try {
@@ -135,12 +139,14 @@ export default function ShareStudio(data: StoryArt) {
             <button type="button" disabled={!!busy} onClick={() => exportCards(true)} className={action}><Images size={14}/> Download carousel</button>
             {supported && <button type="button" disabled={!!busy} onClick={render} className={action}><Film size={14}/> Make {REEL_SECONDS}s reel</button>}
           </div>
-          <p className="mt-2 text-xs text-white/60">Four matching cards. The story link opens every chapter. The reel is silent and never records your screen.</p>
+          {canSound && <label className="mt-2 flex items-center gap-2 text-xs text-white/85"><input type="checkbox" checked={sound} disabled={!!busy} onChange={e => setSound(e.target.checked)} /> Include original soundtrack</label>}
+          <p className="mt-2 text-xs text-white/60">Four matching cards. The story link opens every chapter. The reel never records your screen or microphone.</p>
         </div>
       </div>
       <details className="mt-3 rounded-lg border border-white/10 px-3 py-2 text-xs text-white/80">
         <summary className="cursor-pointer font-semibold text-white/90">Read the metrics</summary>
         <p className="mt-2">{data.hook[0]}. {data.hook[1]}.</p>
+        <p className="mt-1 italic">{reelTagline(data.handle, data.year, data.hook)}</p>
         {data.rhythm && <p className="mt-1">{data.rhythm.detail}</p>}
         <dl className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1">
           {data.chapters.flatMap(chapter => [

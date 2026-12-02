@@ -49,7 +49,8 @@ export default function SummarySlide({ data }: Props) {
   ];
 
   const rhythm = developerRhythm(data.activity.calendar ?? []);
-  const topRepo = data.impact.mostContributedRepo?.nameWithOwner;
+  const spotlight = data.impact.mostContributedRepo;
+  const topRepo = spotlight && spotlight.total > 0 ? spotlight.nameWithOwner : undefined;
   const repoLanguage = data.languages.top?.name ?? "Unknown";
   return (
     <div className="flex flex-col items-center justify-center h-full px-4">
@@ -133,7 +134,7 @@ export default function SummarySlide({ data }: Props) {
         stats={[[data.contributions.total.toLocaleString(), "Contributions"]]}
         chapters={[
           { title: "What you did", bars: [["Commits", data.contributions.commits], ["Pull requests", data.contributions.pullRequests], ["Reviews", data.contributions.reviews], ["Issues", data.contributions.issues]], note: "Types reported by GitHub. Calendar totals can include other activity." },
-          { title: "Where you built", metrics: [[String(data.activity.longestStreak), "Days in your longest streak"], [topRepo ?? repoLanguage, topRepo ? "Most active sampled public repo" : "Top sampled repo language"]], note: topRepo && data.languages.top ? `Top sampled repo language: ${repoLanguage}` : undefined },
+          { title: "Where you built", metrics: [[String(data.activity.longestStreak), "Days in your longest streak"], [topRepo ?? repoLanguage, topRepo ? "Repo spotlight · most active public sample" : "Top sampled repo language"]], note: topRepo && spotlight ? `${spotlight.total.toLocaleString("en")} tracked commits, PRs and issues here` : undefined },
         ]}
       />
       <Link href="/" className="mt-3 text-sm text-emerald-300 hover:underline">Start another Wrapped</Link>

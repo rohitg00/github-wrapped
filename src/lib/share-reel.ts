@@ -1,17 +1,20 @@
 import { drawCard, type StoryArt } from "./share-art";
+import { reelMusic } from "./reel-music";
 
 export const REEL_SECONDS = 16;
 
-export function reelFormat(canvas: HTMLCanvasElement) {
+export function reelFormat(canvas: HTMLCanvasElement, sound = false) {
   if (typeof MediaRecorder === "undefined" || typeof canvas.captureStream !== "function") return null;
-  return ["video/mp4;codecs=avc1.42001f", "video/mp4", "video/webm;codecs=vp8", "video/webm"]
-    .find(type => MediaRecorder.isTypeSupported(type)) ?? null;
+  const choices = sound
+    ? ['video/mp4;codecs="avc1.42001f,mp4a.40.2"', 'video/mp4;codecs="avc1,mp4a.40.2"', "video/webm;codecs=vp8,opus", "video/webm"]
+    : ["video/mp4;codecs=avc1.42001f", "video/mp4", "video/webm;codecs=vp8", "video/webm"];
+  return choices.find(type => MediaRecorder.isTypeSupported(type)) ?? null;
 }
 
-export function makeReel(frames: HTMLCanvasElement[], data: StoryArt, signal: AbortSignal, progress: (value: number) => void, reduced: boolean): Promise<{blob: Blob; extension: string}> {
+export async function makeReel(frames: HTMLCanvasElement[], data: StoryArt, signal: AbortSignal, progress: (value: number) => void, reduced: boolean, sound: boolean): Promise<{blob: Blob; extension: string}> {
   const output = document.createElement("canvas");
   output.width = 720; output.height = 1280;
-  const ctx = output.getContext("2d", { alpha: false }), mimeType = reelFormat(output);
+  const ctx = output.getContext("2d", { alpha: false }), mimeType = reelFormat(output, sound);
   if (!ctx || !mimeType) return Promise.reject(new Error("Video export isn’t supported in this browser. You can still download the cards."));
   if (signal.aborted) return Promise.reject(new DOMException("Canceled", "AbortError"));
   const chapters = frames.length, duration = REEL_SECONDS * 1000, clipMs = duration / chapters;
@@ -41,10 +44,39 @@ export function makeReel(frames: HTMLCanvasElement[], data: StoryArt, signal: Ab
   };
   draw(0);
   const stream = output.captureStream(24);
-  const release = () => stream.getTracks().forEach(track => track.stop());
+  let audio: AudioContext | undefined, source: AudioBufferSourceNode | undefined;
+  const release = () => {
+    stream.getTracks().forEach(track => track.stop());
+    if (audio && audio.state !== "closed") void audio.close().catch(() => {});
+  };
   let recorder: MediaRecorder;
-  try { recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond: 3_500_000}); }
-  catch (error) { release(); return Promise.reject(error); }
+  try {
+    if (sound) {
+      audio = new AudioContext();
+      const started = audio.resume();
+      let deadline: number | undefined;
+      try {
+        await Promise.race([started, new Promise<never>((_, reject) => {
+          deadline = window.setTimeout(() => reject(new Error("Audio did not start")), 2500);
+        })]);
+      } finally { window.clearTimeout(deadline); }
+      if (signal.aborted || document.hidden) throw new DOMException("Canceled", "AbortError");
+      const destination = audio.createMediaStreamDestination();
+      const track = destination.stream.getAudioTracks()[0];
+      if (!track) throw new Error("Missing audio track");
+      stream.addTrack(track);
+      const pcm = reelMusic(audio.sampleRate, REEL_SECONDS);
+      const buffer = audio.createBuffer(1, pcm.length, audio.sampleRate);
+      buffer.copyToChannel(pcm, 0);
+      source = audio.createBufferSource(); source.buffer = buffer; source.connect(destination);
+    }
+    recorder = new MediaRecorder(stream, {mimeType, videoBitsPerSecond:3_500_000, ...(sound ? {audioBitsPerSecond:128_000} : {})});
+  } catch (error) {
+    release();
+    if ((error as Error).name === "AbortError") throw error;
+    if (sound) throw new Error("Music couldn’t start in this browser. Turn off the soundtrack and try again.");
+    throw error;
+  }
   return new Promise((resolve, reject) => {
     let timer: number | undefined, canceled = false;
     const chunks: Blob[] = [];
@@ -69,7 +101,13 @@ export function makeReel(frames: HTMLCanvasElement[], data: StoryArt, signal: Ab
       if (!blob.size) { reject(new Error("No video was produced.")); return; }
       resolve({blob, extension: type === "video/mp4" ? "mp4" : "webm"});
     };
-    try { recorder.start(); } catch (error) { clean(); reject(error); return; }
+    try { recorder.start(); source?.start(); } catch (error) {
+      recorder.onstop = null;
+      if (recorder.state !== "inactive") recorder.stop();
+      clean();
+      reject(sound ? new Error("This browser couldn’t encode the soundtrack. Turn it off and try again.") : error);
+      return;
+    }
     signal.addEventListener("abort", cancel, { once: true });
     document.addEventListener("visibilitychange", hidden);
     const start = performance.now();

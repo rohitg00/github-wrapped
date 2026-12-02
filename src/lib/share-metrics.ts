@@ -40,3 +40,24 @@ export function repositoryHook(releases: number, merged: number, sampled: boolea
   if (merged > 0) return ["Built together", `${numbers.format(merged)} PRs merged`];
   return ["The repository in review", sampled ? "Partial commit history" : "No releases or merges visible"];
 }
+
+export function reelTagline(handle: string, year: number, story: [string, string]) {
+  const lines = {
+    review: ["LGTM was not a rubber stamp.", "No diff left behind."],
+    pull: ["Small diffs, big feelings.", "Opened a PR. Then another."],
+    issues: ["Found the bug. Left a note.", "Filed under: not a feature."],
+    commit: ["One more commit, then bed.", "The save button was Git."],
+    releases: ["The changelog has receipts.", "Another tag, another tiny victory."],
+    together: ["It took a village and a merge button.", "Many hands, fewer TODOs."],
+    quiet: ["A quiet year is still a year.", "The contribution graph took a breath."],
+    other: ["There is more to a year than the dots.", "The graph has its own handwriting."],
+  };
+  const title = story[0].toLowerCase();
+  const key = title.includes("quiet") ? "quiet" : title.includes("in review") ? "review" :
+    title.includes("pull requests") ? "pull" : title.includes("issues") ? "issues" :
+    title.includes("commit") ? "commit" : title.includes("releases") ? "releases" :
+    title.includes("together") ? "together" : "other";
+  let seed = year;
+  for (const ch of handle.toLowerCase()) seed = Math.imul(seed, 31) + ch.charCodeAt(0);
+  return lines[key][(seed >>> 0) % lines[key].length];
+}

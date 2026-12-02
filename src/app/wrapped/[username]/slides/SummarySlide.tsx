@@ -1,5 +1,7 @@
 "use client";
 
+import ShareStudio from "@/components/ShareStudio";
+
 import { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { Download, Twitter, RotateCcw, Star, GitCommit, Flame, Code2, Images, Loader2 } from "lucide-react";
@@ -20,6 +22,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
   const [downloadProgress, setDownloadProgress] = useState(0);
 
   useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const duration = 4000;
     const animationEnd = Date.now() + duration;
     const colors = ["#10b981", "#06b6d4", "#14b8a6", "#22d3ee", "#fbbf24"];
@@ -106,7 +109,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
     // Subtitle
     ctx.fillStyle = "rgba(255,255,255,0.8)";
     ctx.font = `${14 * scale}px system-ui, -apple-system, sans-serif`;
-    ctx.fillText("2025 GitHub Wrapped", width/2, 185 * scale);
+    ctx.fillText(`${data.year} GitHub Wrapped`, width/2, 185 * scale);
     
     // Stats box
     ctx.fillStyle = "#0d1512";
@@ -120,7 +123,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
     const stats = [
       { label: "Contributions", value: data.contributions.total.toLocaleString(), color: "#10b981", icon: "📊" },
       { label: "Longest Streak", value: `${data.activity.longestStreak} days`, color: "#f59e0b", icon: "🔥" },
-      { label: "Stars Earned", value: data.impact.totalStars.toLocaleString(), color: "#eab308", icon: "⭐" },
+      { label: "Sampled Repo Stars", value: data.impact.totalStars.toLocaleString(), color: "#eab308", icon: "⭐" },
       { label: "Top Language", value: data.languages.top?.name || "Code", color: "#06b6d4", icon: "💻" },
     ];
     
@@ -189,7 +192,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
     ctx.fillStyle = "#6b7280";
     ctx.font = `${10 * scale}px system-ui, -apple-system, sans-serif`;
     ctx.textAlign = "right";
-    ctx.fillText("github-wrapped-five.vercel.app", width - 40 * scale, 485 * scale);
+    ctx.fillText("GitHub Wrapped", width - 40 * scale, 485 * scale);
     
     return canvas.toDataURL("image/png");
   };
@@ -202,7 +205,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
       const imageUrl = await generateCardImage();
       
       const link = document.createElement("a");
-      link.download = `github-wrapped-2025-${data.user.login}.png`;
+      link.download = `github-wrapped-${data.year}-${data.user.login}.png`;
       link.href = imageUrl;
       document.body.appendChild(link);
       link.click();
@@ -226,12 +229,13 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
     try {
       // Generate slide images using Canvas API
       const slideData = [
-        { title: "GitHub Wrapped 2025", subtitle: data.user.name, emoji: "🎁", stat: "", color1: "#059669", color2: "#0891b2" },
+        { title: `${data.year} GitHub Wrapped`, subtitle: data.user.name, emoji: "🎁", stat: "", color1: "#059669", color2: "#0891b2" },
         { title: "Contributions", subtitle: "Your coding journey", emoji: "📊", stat: data.contributions.total.toLocaleString(), color1: "#059669", color2: "#0d9488" },
         { title: "Longest Streak", subtitle: "Days of consistency", emoji: "🔥", stat: `${data.activity.longestStreak} days`, color1: "#d97706", color2: "#ea580c" },
+        { title: "Activity Print", subtitle: "Your contribution calendar", emoji: "▦", stat: `${data.activity.totalActiveDays} active days`, color1: "#416d54", color2: "#17342b" },
         { title: "Top Language", subtitle: data.languages.top?.name || "Code", emoji: "💻", stat: `${data.languages.top?.percentage || 0}%`, color1: "#0891b2", color2: "#2563eb" },
         { title: "Activity", subtitle: `Most active: ${data.activity.busiestDay}`, emoji: "📅", stat: `${data.activity.totalActiveDays} active days`, color1: "#7c3aed", color2: "#a855f7" },
-        { title: "Stars Earned", subtitle: "Recognition", emoji: "⭐", stat: data.impact.totalStars.toLocaleString(), color1: "#ca8a04", color2: "#d97706" },
+        { title: "Sampled Repo Stars", subtitle: "Recognition", emoji: "⭐", stat: data.impact.totalStars.toLocaleString(), color1: "#ca8a04", color2: "#d97706" },
         { title: data.personality.title, subtitle: data.personality.tagline || "Your coding style", emoji: data.personality.emoji, stat: "", color1: "#059669", color2: "#0891b2" },
         { title: "That's a wrap!", subtitle: `@${data.user.login}`, emoji: "🎬", stat: `${data.contributions.total.toLocaleString()} contributions`, color1: "#059669", color2: "#0891b2" },
       ];
@@ -243,7 +247,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
         const imageUrl = await generateSlideImage(slide, data.user.avatarUrl);
         
         const link = document.createElement("a");
-        link.download = `github-wrapped-2025-${data.user.login}-slide-${i + 1}.png`;
+        link.download = `github-wrapped-${data.year}-${data.user.login}-slide-${i + 1}.png`;
         link.href = imageUrl;
         document.body.appendChild(link);
         link.click();
@@ -262,16 +266,16 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
   };
 
   const handleShare = () => {
-    const text = `🎁 My GitHub Wrapped 2025:\n\n📊 ${data.contributions.total.toLocaleString()} contributions\n🔥 ${data.activity.longestStreak} day streak\n⭐ ${data.impact.totalStars.toLocaleString()} stars\n💻 Top language: ${data.languages.top?.name || "Code"}\n\n${data.personality.emoji} I'm "${data.personality.title}"\n\nGet yours at https://github-wrapped-five.vercel.app`;
+    const text = `${data.sample ? "Sample data · " : ""}🎁 My GitHub Wrapped ${data.year}:\n\n📊 ${data.contributions.total.toLocaleString()} contributions\n🔥 ${data.activity.longestStreak} day streak\n⭐ ${data.impact.totalStars.toLocaleString()} stars\n💻 Top language: ${data.languages.top?.name || "Code"}\n\n${data.personality.emoji} I'm "${data.personality.title}"\n\nSee the story: ${window.location.href}`;
 
     const url = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`;
-    window.open(url, "_blank");
+    window.open(url, "_blank", "noopener,noreferrer");
   };
 
   const stats = [
     { icon: GitCommit, label: "Contributions", value: data.contributions.total.toLocaleString(), color: "#10b981" },
     { icon: Flame, label: "Longest Streak", value: `${data.activity.longestStreak} days`, color: "#f59e0b" },
-    { icon: Star, label: "Stars Earned", value: data.impact.totalStars.toLocaleString(), color: "#eab308" },
+    { icon: Star, label: "Sampled Repo Stars", value: data.impact.totalStars.toLocaleString(), color: "#eab308" },
     { icon: Code2, label: "Top Language", value: data.languages.top?.name || "Code", color: "#06b6d4" },
   ];
 
@@ -305,7 +309,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
             />
           </div>
           <h2 className="relative text-xl font-black text-white text-center mt-3">{data.user.name}</h2>
-          <p className="relative text-white/80 text-center text-sm">2025 GitHub Wrapped</p>
+          <p className="relative text-white/80 text-center text-sm">{data.year} GitHub Wrapped</p>
         </div>
 
         <div className="relative -mt-10 mx-4">
@@ -342,7 +346,7 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
               Powered by Kubesimplify
             </div>
             <div className="text-[10px] font-mono text-gray-500">
-              github-wrapped-five.vercel.app
+              {data.sample ? "Sample data" : "GitHub Wrapped"}
             </div>
           </div>
         </div>
@@ -402,6 +406,8 @@ export default function SummarySlide({ data, onNavigateToSlide, totalSlides = 8 
           New
         </Link>
       </motion.div>
+
+      <ShareStudio year={data.year} handle={data.user.login} kind="developer" sample={data.sample} through={data.period?.isYearToDate ? data.period.through : undefined} daily={data.activity.calendar?.map(day => day.count)} stats={[[data.contributions.total.toLocaleString(), "Contributions"], [String(data.activity.totalActiveDays), "Active days"], [String(data.activity.longestStreak), "Longest streak"], [data.languages.top?.name ?? "Not available", "Top repo language"]]} />
 
       <motion.p
         initial={{ opacity: 0 }}
@@ -504,7 +510,7 @@ async function generateSlideImage(
   
   // Footer - URL
   ctx.textAlign = "right";
-  ctx.fillText("github-wrapped-five.vercel.app", size - 80, size - 60);
+  ctx.fillText("GitHub Wrapped", size - 80, size - 60);
   
   return canvas.toDataURL("image/png");
 }

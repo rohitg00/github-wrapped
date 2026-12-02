@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Star, GitFork, Users, Download, TrendingUp, Rocket, Info, ExternalLink } from "lucide-react";
+import { Star, GitFork, Users, Download, Rocket } from "lucide-react";
 import type { ProjectData } from "../page";
 
 interface Props {
@@ -19,31 +19,15 @@ export default function ProjectImpactSlide({ data }: Props) {
   const { stats, releases, personality } = data;
 
   // 2025-specific values
-  const starsGained2025 = stats?.stars?.gained2025 ?? 0;
+  const yearStars = stats?.stars?.gainedInYear ?? 0;
   const totalStars = stats?.stars?.total || 0;
-  const forksGained2025 = stats?.forks?.gained2025 || 0;
+  const yearForks = stats?.forks?.gainedInYear || 0;
   const contributorsTotal = stats?.contributors?.total || 0;
-  const totalDownloads2025 = releases?.totalDownloads2025 || 0;
-  const releaseCount = releases?.count2025 || 0;
+  const yearReleaseDownloads = releases?.assetDownloadsForYearReleases || 0;
+
 
   // Check for API limitations
-  const starsUnavailable = starsGained2025 < 0;
-  const downloadsExternal = totalDownloads2025 === 0 && releaseCount > 0;
-
-  // Calculate impact score
-  const effectiveStars = starsUnavailable ? totalStars / 10 : starsGained2025; // Use fraction of total if unavailable
-  const impactScore = effectiveStars + (forksGained2025 * 2) + (totalDownloads2025 / 100) + contributorsTotal;
-  
-  const getImpactLevel = () => {
-    if (impactScore >= 10000) return { level: "Legendary", emoji: "🏆", color: "text-yellow-400" };
-    if (impactScore >= 5000) return { level: "Massive", emoji: "🚀", color: "text-purple-400" };
-    if (impactScore >= 1000) return { level: "Significant", emoji: "⚡", color: "text-cyan-400" };
-    if (impactScore >= 100) return { level: "Growing", emoji: "📈", color: "text-emerald-400" };
-    return { level: "Building", emoji: "🌱", color: "text-green-400" };
-  };
-
-  const impact = getImpactLevel();
-
+  const starsUnavailable = yearStars < 0;
   return (
     <div className="flex flex-col items-center justify-center h-full px-4">
       <motion.p
@@ -51,25 +35,8 @@ export default function ProjectImpactSlide({ data }: Props) {
         animate={{ opacity: 1, y: 0 }}
         className="text-xl md:text-2xl text-gray-400 mb-2"
       >
-        2025 Impact
+        {data.year} Impact
       </motion.p>
-
-      {/* Impact Level Badge */}
-      <motion.div
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ delay: 0.3, type: "spring" }}
-        className="mb-6"
-      >
-        <div className="flex items-center gap-3 px-5 py-2 rounded-full bg-white/5 border border-emerald-500/20">
-          <span className="text-2xl">{impact.emoji}</span>
-          <div>
-            <span className={`text-lg font-bold ${impact.color}`}>{impact.level}</span>
-            <span className="text-gray-500 text-sm ml-2">Impact</span>
-          </div>
-          <TrendingUp className={`w-5 h-5 ${impact.color}`} />
-        </div>
-      </motion.div>
 
       {/* Impact Grid */}
       <motion.div
@@ -93,7 +60,7 @@ export default function ProjectImpactSlide({ data }: Props) {
             </>
           ) : (
             <>
-              <div className="text-3xl font-black text-yellow-400">+{formatNumber(starsGained2025)}</div>
+              <div className="text-3xl font-black text-yellow-400">+{formatNumber(yearStars)}</div>
               <div className="text-sm text-gray-500 mt-1">Stars Gained</div>
             </>
           )}
@@ -107,7 +74,7 @@ export default function ProjectImpactSlide({ data }: Props) {
           className="bg-emerald-500/10 rounded-2xl p-5 border border-white/5 text-center relative overflow-hidden"
         >
           <GitFork className="w-6 h-6 text-emerald-400 mx-auto mb-2" />
-          <div className="text-3xl font-black text-emerald-400">+{formatNumber(forksGained2025)}</div>
+          <div className="text-3xl font-black text-emerald-400">{yearForks < 0 ? "Unavailable" : `+${formatNumber(yearForks)}`}</div>
           <div className="text-sm text-gray-500 mt-1">Forks Gained</div>
         </motion.div>
 
@@ -131,24 +98,8 @@ export default function ProjectImpactSlide({ data }: Props) {
           className="bg-purple-500/10 rounded-2xl p-5 border border-white/5 text-center relative overflow-hidden"
         >
           <Download className="w-6 h-6 text-purple-400 mx-auto mb-2" />
-          {downloadsExternal ? (
-            <>
-              <div className="text-xl font-bold text-purple-400 flex items-center justify-center gap-1">
-                <ExternalLink className="w-4 h-4" /> Hosted
-              </div>
-              <div className="text-xs text-gray-500 mt-1">externally</div>
-            </>
-          ) : totalDownloads2025 > 0 ? (
-            <>
-              <div className="text-3xl font-black text-purple-400">{formatNumber(totalDownloads2025)}</div>
-              <div className="text-sm text-gray-500 mt-1">Downloads</div>
-            </>
-          ) : (
-            <>
-              <div className="text-2xl font-bold text-purple-400/50">—</div>
-              <div className="text-xs text-gray-500 mt-1">No releases</div>
-            </>
-          )}
+          <div className="text-3xl font-black text-purple-400">{formatNumber(yearReleaseDownloads)}</div>
+          <div className="text-sm text-gray-400 mt-1">Lifetime asset downloads for {data.year} releases</div>
         </motion.div>
       </motion.div>
 

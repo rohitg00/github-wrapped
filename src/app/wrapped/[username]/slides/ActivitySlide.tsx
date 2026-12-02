@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Calendar, Clock, Zap } from "lucide-react";
+import { Calendar, Zap } from "lucide-react";
 import type { DeveloperData } from "../utils";
 
 interface Props {
@@ -17,14 +17,6 @@ export default function ActivitySlide({ data }: Props) {
   const weekdayDist = activity.weekdayDistribution || {};
   const values = Object.values(weekdayDist);
   const maxVal = values.length > 0 ? Math.max(...values.map(v => Number(v) || 0)) : 0;
-
-  const getTimeMessage = () => {
-    const hour = activity.busiestHour || 12;
-    if (hour >= 5 && hour < 12) return "You're an early bird 🐦";
-    if (hour >= 12 && hour < 17) return "Afternoon is your prime time ☀️";
-    if (hour >= 17 && hour < 21) return "Evening is when you shine 🌆";
-    return "A true night owl 🦉";
-  };
 
   return (
     <div className="flex flex-col items-center justify-center h-full px-4">
@@ -110,24 +102,16 @@ export default function ActivitySlide({ data }: Props) {
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 1.5 }}
-        className="grid grid-cols-3 gap-4 w-full max-w-md"
+        className="grid grid-cols-2 gap-4 w-full max-w-md"
       >
         <div className="p-4 rounded-xl bg-white/5 border border-emerald-500/20 text-center">
           <Calendar className="w-5 h-5 text-emerald-400 mx-auto mb-2" />
           <div className="text-lg font-bold text-emerald-400">
             {activity.peakMonth?.split("-")[1] ? 
-              new Date(2025, parseInt(activity.peakMonth.split("-")[1]) - 1).toLocaleString("default", { month: "short" }) 
+              new Date(data.year, parseInt(activity.peakMonth.split("-")[1]) - 1).toLocaleString("default", { month: "short" })
               : "N/A"}
           </div>
           <div className="text-xs text-gray-500">Peak Month</div>
-        </div>
-
-        <div className="p-4 rounded-xl bg-white/5 border border-cyan-500/20 text-center">
-          <Clock className="w-5 h-5 text-cyan-400 mx-auto mb-2" />
-          <div className="text-lg font-bold text-cyan-400">
-            {activity.busiestHour || 12}:00
-          </div>
-          <div className="text-xs text-gray-500">Peak Hour</div>
         </div>
 
         <div className="p-4 rounded-xl bg-white/5 border border-teal-500/20 text-center">
@@ -139,15 +123,7 @@ export default function ActivitySlide({ data }: Props) {
         </div>
       </motion.div>
 
-      {/* Time Message */}
-      <motion.p
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={{ delay: 1.8 }}
-        className="text-gray-400 text-center mt-8"
-      >
-        {getTimeMessage()}
-      </motion.p>
+
     </div>
   );
 }

@@ -68,7 +68,7 @@ export default function ProjectIntroSlide({ data, onNext }: Props) {
         transition={{ delay: 0.9 }}
         className="text-3xl md:text-5xl font-bold mb-4"
       >
-        <span className="text-gradient">2025</span> Wrapped
+        <span className="text-gradient">{data.year}</span> Wrapped
       </motion.div>
 
       {/* Description */}

@@ -1,153 +1,40 @@
-# 🎁 GitHub Wrapped 2025
+# GitHub Wrapped 2026
 
-> Your year in code, beautifully wrapped. A Spotify Wrapped-style experience for your GitHub activity.
+A year in public GitHub activity, told as a chapter-by-chapter story. Built by Saiyam Pathak and Kubesimplify. This is an independent project, not an official GitHub product.
 
-Users just enter their GitHub username—no token required!
+- Choose a **developer** or a **repository**, then paste a handle, repo slug, or direct GitHub URL.
+- The **2026 edition** shows activity through the current UTC date. The **2025 archive** uses the full calendar year.
+- Explore a developer’s activity calendar by month, or follow a repository’s releases, contributors, and activity.
+- Export square (1080 × 1080) and portrait (1080 × 1920) PNGs, or copy a link to the selected edition. Existing chapter and video exports remain available where supported.
+- The explicitly labeled samples work without a GitHub token. Octocat’s real recap is not replaced by sample data.
 
-## ✨ Features
+## Run locally
 
-### 🎯 Simple Experience
-- **No token required** - Just enter a GitHub username
-- **Server-side data fetching** - Secure token management
-- **Works for any public profile** - Any GitHub user can get their wrapped
+Use Node.js 24 LTS.
 
-### 📊 Deep Insights
-
-- 📈 Total contributions breakdown (commits, PRs, issues, reviews)
-- 🔥 Streak analysis with longest and current streaks
-- 💻 Language distribution and usage
-- ⏰ Activity patterns (busiest day, peak hours, peak month)
-- ⭐ Impact metrics (stars, forks, top repos)
-- 🎭 Developer personality classification
-
-### 🎬 Storytelling Experience
-- Scroll-based narrative slides
-- Smooth animations with Framer Motion
-- Auto-advancing with manual controls
-- Keyboard navigation (← → arrows)
-
-### 📤 Shareable Cards
-- Download beautiful summary cards as PNG
-- Share directly to Twitter
-- Custom stats visualization
-
-## 🚀 Quick Start
-
-### Prerequisites
-- Node.js 18+
-- A GitHub Personal Access Token (server-side only)
-
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/yourusername/github-wrapped.git
+```sh
+git clone https://github.com/saiyam1814/github-wrapped.git
 cd github-wrapped
-
-# Install dependencies
-npm install
-
-# Set up environment variable
-# Create a .env.local file with:
-# GITHUB_TOKEN=your_github_token_here
-
-# Start development server
+npm ci
 npm run dev
 ```
 
-### Setting Up the GitHub Token
+To fetch live data, set `GITHUB_TOKEN` in `.env.local` or the hosting environment. Use a dedicated server-side token with public, read-only access and no private repository or organization access. For a classic token, leave the `repo` scope unchecked. Never put the token in a browser or a `NEXT_PUBLIC_` variable. The samples require no token.
+Set `SITE_URL` to the production origin for correct shared link previews; Vercel preview builds can use `VERCEL_URL` automatically.
 
-1. Go to [GitHub Settings > Developer Settings > Personal Access Tokens](https://github.com/settings/tokens/new)
-2. Create a new token with these scopes:
-   - `read:user` - Read user profile data
-   - `repo` - Access public repository data
-3. Create a `.env.local` file in the project root:
-
-```env
-GITHUB_TOKEN=ghp_your_token_here
+```sh
+npm test
+npm run build
+npm run test:routes
 ```
 
-**Important:** This token is used server-side only. Users never need to provide their own token.
+## What the data means
 
-## 🏗️ Project Structure
+- GitHub contribution dates use UTC. The public profile calendar can include anonymized private counts a profile owner has configured GitHub to show. Private repo identities are never rendered by the app. A language label describes the dominant public repositories sampled, not individual changed files.
+- Repository commit activity is for the default branch. Monthly bars and contributor lists use up to 1,200 commits; the chart labels partial coverage. Star and fork counts in a year describe currently visible records and are marked unavailable when the scan cannot establish a complete count. These are not net growth.
+- Release asset download counts are cumulative for assets attached to releases published in the selected year, not downloads during that year. External package registries are not counted.
+- Real results need the server-side GitHub token and are subject to GitHub availability and rate limits. No GitHub login is required for visitors.
 
-```
-src/app/
-├── page.tsx                    # Landing page (username input)
-├── globals.css                 # Global styles
-├── layout.tsx                  # Root layout
-├── api/
-│   └── wrapped/
-│       └── route.ts            # Server-side GitHub API
-└── wrapped/[username]/
-    ├── page.tsx                # Wrapped experience
-    ├── utils.ts                # Types & demo data
-    └── slides/
-        ├── IntroSlide.tsx
-        ├── ContributionsSlide.tsx
-        ├── StreakSlide.tsx
-        ├── LanguagesSlide.tsx
-        ├── ActivitySlide.tsx
-        ├── ImpactSlide.tsx
-        ├── PersonalitySlide.tsx
-        └── SummarySlide.tsx
-```
+## Next releases
 
-## 🎨 Tech Stack
-
-| Layer | Technology |
-|-------|------------|
-| Framework | Next.js 16 (App Router) |
-| Language | TypeScript |
-| Styling | Tailwind CSS v4 |
-| Animations | Framer Motion |
-| API | GitHub GraphQL |
-| Icons | Lucide React |
-| Image Export | html2canvas |
-| Effects | canvas-confetti |
-
-## 🎭 Developer Personalities
-
-Based on coding patterns, users are classified as:
-
-| Archetype | Criteria |
-|-----------|----------|
-| 🏃 Marathon Runner | Long contribution streaks (30+ days) |
-| 🌍 Polyglot | Fluent in 4+ languages |
-| 🎯 Specialist | 70%+ in one language |
-| 🚀 Prolific Shipper | 1000+ commits |
-| 🛡️ Guardian | High code review activity |
-| ⭐ Maintainer | 100+ stars across repos |
-| 🔨 Builder | Default - Building great things |
-
-## 🔐 Privacy & Security
-
-- **Server-side token** - Your GitHub token is never exposed to users
-- **Read-only access** - Only public profile data is accessed
-- **No storage** - User data is fetched on-demand, never stored
-- **Open source** - Full code transparency
-
-## 📦 Environment Variables
-
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `GITHUB_TOKEN` | GitHub Personal Access Token | Yes |
-
-## 🤝 Contributing
-
-Contributions are welcome! 
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Open a Pull Request
-
-## 📄 License
-
-MIT © 2025
-
----
-
-<p align="center">
-  Built with 💜 for the developer community
-</p>
+Before promoting the app to a wide audience, test live data against a small profile, a quiet repo, and a popular repo with bounded scans. Set request throttling and daily GitHub rate-limit budgets in the deployment. Prioritize a fair same-date 2025-versus-2026 comparison next, followed by credible first-time milestones and maintainer thank-you cards. Add time-based claims only when their source can actually support them.

@@ -47,8 +47,8 @@ function formatDownloads(num: number): string {
 export default function ProjectReleasesSlide({ data }: Props) {
   const { releases, repository } = data;
   
-  const releaseCount = releases?.count2025 || 0;
-  const totalDownloads = releases?.totalDownloads2025 || 0;
+  const releaseCount = releases?.countInYear || 0;
+  const totalDownloads = releases?.assetDownloadsForYearReleases || 0;
   const releasesList = releases?.releases || [];
   
   // Check if this is a project that hosts downloads externally
@@ -71,7 +71,7 @@ export default function ProjectReleasesSlide({ data }: Props) {
           transition={{ delay: 0.3 }}
           className="text-3xl font-bold text-white mb-4"
         >
-          No stable releases in 2025
+          No stable releases in {data.year}
         </motion.h2>
         <motion.p
           initial={{ opacity: 0 }}
@@ -94,7 +94,7 @@ export default function ProjectReleasesSlide({ data }: Props) {
         animate={{ opacity: 1, y: 0 }}
         className="text-xl md:text-2xl text-gray-400 mb-2"
       >
-        Shipped in 2025
+        Shipped in {data.year}
       </motion.p>
 
       {/* Main Stats */}
@@ -144,7 +144,7 @@ export default function ProjectReleasesSlide({ data }: Props) {
             </div>
           </div>
           <p className="text-gray-400">
-            {hasReleasesButNoDownloads ? "binaries not on GitHub" : "total downloads"}
+            {hasReleasesButNoDownloads ? "no recorded GitHub asset downloads" : "lifetime asset downloads on these releases"}
           </p>
         </motion.div>
       </div>

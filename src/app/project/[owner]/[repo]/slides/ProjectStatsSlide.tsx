@@ -41,49 +41,48 @@ export default function ProjectStatsSlide({ data }: Props) {
   const { stats } = data;
 
   // 2025-specific values only!
-  const starsGained2025 = stats?.stars?.gained2025 || 0;
-  const forksGained2025 = stats?.forks?.gained2025 || 0;
-  const prsCreated2025 = stats?.pullRequests?.created2025 || 0;
-  const prsMerged2025 = stats?.pullRequests?.merged2025 || 0;
-  const issuesCreated2025 = stats?.issues?.created2025 || 0;
-  const commits2025 = stats?.commits?.total2025 || 0;
+  const yearStars = stats?.stars?.gainedInYear || 0;
+  const yearForks = stats?.forks?.gainedInYear || 0;
+  const yearPRsCreated = stats?.pullRequests?.createdInYear || 0;
+  const yearPRsMerged = stats?.pullRequests?.mergedInYear || 0;
+  const yearIssues = stats?.issues?.createdInYear || 0;
+  const yearCommits = stats?.commits?.totalInYear || 0;
   const contributorsTotal = stats?.contributors?.total || 0;
 
   // Calculate growth indicators
   const totalStars = stats?.stars?.total || 0;
-  const starsGrowthPercent = totalStars > 0 ? Math.round((starsGained2025 / (totalStars - starsGained2025)) * 100) : 0;
 
   // Check if stars data is unavailable (API limit for large repos)
-  const starsUnavailable = starsGained2025 === -1;
+  const starsUnavailable = yearStars === -1;
   
   const mainStats = [
     { 
       label: starsUnavailable ? "Total Stars" : "Stars Gained", 
-      value: starsUnavailable ? totalStars : starsGained2025, 
+      value: starsUnavailable ? totalStars : yearStars,
       icon: Star, 
       color: "text-yellow-400", 
       bg: "bg-yellow-500/10",
       fill: true,
       prefix: starsUnavailable ? "" : "+",
-      note: starsUnavailable ? "(2025 data unavailable)" : null,
+      note: starsUnavailable ? "(year data unavailable)" : null,
     },
     { 
-      label: "Forks Gained", 
-      value: forksGained2025, 
+      label: "Forks Created",
+      value: yearForks,
       icon: GitFork, 
       color: "text-emerald-400", 
       bg: "bg-emerald-500/10",
       fill: false,
       prefix: "+",
-      note: null,
+      note: yearForks < 0 ? "(year data unavailable)" : null,
     },
   ];
 
   const activityStats = [
     { label: "Contributors", value: contributorsTotal, icon: Users, color: "text-teal-400", bg: "bg-teal-500/10" },
-    { label: "Commits", value: commits2025, icon: GitCommit, color: "text-purple-400", bg: "bg-purple-500/10" },
-    { label: "PRs Merged", value: prsMerged2025, icon: GitPullRequest, color: "text-blue-400", bg: "bg-blue-500/10" },
-    { label: "Issues Opened", value: issuesCreated2025, icon: CircleDot, color: "text-amber-400", bg: "bg-amber-500/10" },
+    { label: "Commits", value: yearCommits, icon: GitCommit, color: "text-purple-400", bg: "bg-purple-500/10" },
+    { label: "PRs Merged", value: yearPRsMerged, icon: GitPullRequest, color: "text-blue-400", bg: "bg-blue-500/10" },
+    { label: "Issues Opened", value: yearIssues, icon: CircleDot, color: "text-amber-400", bg: "bg-amber-500/10" },
   ];
 
   // Adjust text size based on value length to prevent overflow
@@ -100,7 +99,7 @@ export default function ProjectStatsSlide({ data }: Props) {
         animate={{ opacity: 1, y: 0 }}
         className="text-xl md:text-2xl text-gray-400 mb-2"
       >
-        2025 Growth
+        {data.year} Growth
       </motion.p>
 
       <motion.p
@@ -112,7 +111,7 @@ export default function ProjectStatsSlide({ data }: Props) {
         What changed this year
       </motion.p>
 
-      {/* Main Stats - Stars & Forks GAINED in 2025 */}
+      {/* Main Stats - Stars & Forks GAINED in {data.year} */}
       <motion.div
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
@@ -136,7 +135,7 @@ export default function ProjectStatsSlide({ data }: Props) {
               fill={stat.fill ? "currentColor" : "none"}
             />
             <div className={`${getTextSize(stat.value)} font-black ${stat.color} relative leading-tight`}>
-              <AnimatedNumber value={stat.value} delay={700 + index * 150} prefix={stat.prefix} />
+              {stat.value < 0 ? "—" : <AnimatedNumber value={stat.value} delay={700 + index * 150} prefix={stat.prefix} />}
             </div>
             <div className="text-sm text-gray-500 mt-2 relative">{stat.label}</div>
               {stat.note && <div className="text-xs text-gray-600 mt-1 relative">{stat.note}</div>}
@@ -144,21 +143,9 @@ export default function ProjectStatsSlide({ data }: Props) {
         ))}
       </motion.div>
 
-      {/* Growth indicator - only show reasonable percentages */}
-      {starsGrowthPercent > 0 && starsGrowthPercent < 10000 && (
-        <motion.div
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ delay: 0.9 }}
-          className="mb-8 px-4 py-2 rounded-full bg-yellow-500/10 border border-yellow-500/20"
-        >
-          <span className="text-yellow-400 font-semibold">
-            📈 {starsGrowthPercent}% star growth this year!
-          </span>
-        </motion.div>
-      )}
+      <p className="mb-6 text-xs text-center text-gray-400">Public stars and forks still visible on GitHub, not net growth.</p>
 
-      {/* 2025 Activity Stats */}
+      {/* {data.year} Activity Stats */}
       <motion.div
         initial={{ opacity: 0, y: 30 }}
         animate={{ opacity: 1, y: 0 }}

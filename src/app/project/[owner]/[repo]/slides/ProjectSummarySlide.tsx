@@ -1,6 +1,7 @@
 "use client";
 
 import ShareStudio from "@/components/ShareStudio";
+import { peakMonth, repositoryHook, rhythmLine } from "@/lib/share-metrics";
 
 import { useEffect } from "react";
 import { motion } from "framer-motion";
@@ -61,6 +62,8 @@ export default function ProjectSummarySlide({ data }: Props) {
     { icon: Tag, label: "Releases", value: totalReleases.toLocaleString(), color: "#ec4899" },
   ];
 
+  const sampled = data.stats.commits.sampleComplete === false;
+  const peak = peakMonth(data.activity.monthlyCommits);
   return (
     <div className="flex flex-col items-center justify-center h-full px-4">
       <motion.h1
@@ -136,7 +139,18 @@ export default function ProjectSummarySlide({ data }: Props) {
         </div>
       </motion.div>
 
-      <ShareStudio year={data.year} handle={fullName} kind="repository" sample={data.sample} through={data.period?.isYearToDate ? data.period.through : undefined} monthly={Array.from({ length: 12 }, (_, i) => (data.period?.isYearToDate && i + 1 > Number(data.period.through.slice(5, 7))) ? -1 : data.activity.monthlyCommits[`${data.year}-${String(i + 1).padStart(2, "0")}`] ?? 0)} stats={[[String(mergedPRs), "PRs merged"], [String(totalCommits), "Commits"], [String(totalReleases), "Releases"], [starsGained < 0 ? "Unavailable" : String(starsGained), "Stars added"]]} chapters={[{ title: "Built together", metrics: [[contributors.toLocaleString(), "Active contributors"], [mergedPRs.toLocaleString(), "PRs merged"]] }, { title: "What shipped", metrics: [[totalReleases.toLocaleString(), "Releases"], [formatNumber(totalDownloads), "Lifetime asset downloads"]] }]} />
+      <ShareStudio
+        year={data.year} handle={fullName} kind="repository" sample={data.sample}
+        through={data.period?.isYearToDate ? data.period.through : undefined}
+        hook={repositoryHook(totalReleases, mergedPRs, sampled)}
+        monthly={Array.from({ length: 12 }, (_, i) => (data.period?.isYearToDate && i + 1 > Number(data.period.through.slice(5, 7))) ? -1 : (data.activity.monthlyCommits[`${data.year}-${String(i + 1).padStart(2, "0")}`] ?? (sampled ? -1 : 0)))}
+        rhythm={{ headline: sampled ? "Peak in the sample" : "Busiest month", detail: rhythmLine(peak, "commits", sampled), partial: sampled }}
+        stats={[[mergedPRs.toLocaleString(), "PRs merged"]]}
+        chapters={[
+          { title: "How work moved", bars: [["PRs opened", data.stats.pullRequests.createdInYear], ["PRs merged", mergedPRs], ["Issues opened", data.stats.issues.createdInYear]], note: "A PR can be opened and merged in different years." },
+          { title: "What shipped", metrics: [[totalReleases.toLocaleString(), "Releases"], [formatNumber(totalDownloads), "Lifetime downloads of these release assets"]], note: `${sampled ? "Sampled active contributors" : "Active default-branch contributors"}: ${contributors.toLocaleString()}` },
+        ]}
+      />
       <Link href="/" className="mt-3 text-sm text-emerald-300 hover:underline">Start another Wrapped</Link>
     </div>
   );

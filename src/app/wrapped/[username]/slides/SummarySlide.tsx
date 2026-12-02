@@ -1,6 +1,7 @@
 "use client";
 
 import ShareStudio from "@/components/ShareStudio";
+import { developerHook, developerRhythm, rhythmLine } from "@/lib/share-metrics";
 
 import { useEffect } from "react";
 import { motion } from "framer-motion";
@@ -47,6 +48,9 @@ export default function SummarySlide({ data }: Props) {
     { icon: Code2, label: "Top Language", value: data.languages.top?.name || "Code", color: "#06b6d4" },
   ];
 
+  const rhythm = developerRhythm(data.activity.calendar ?? []);
+  const topRepo = data.impact.mostContributedRepo?.nameWithOwner;
+  const repoLanguage = data.languages.top?.name ?? "Unknown";
   return (
     <div className="flex flex-col items-center justify-center h-full px-4">
       <motion.h1
@@ -120,7 +124,18 @@ export default function SummarySlide({ data }: Props) {
         </div>
       </motion.div>
 
-      <ShareStudio year={data.year} handle={data.user.login} kind="developer" sample={data.sample} through={data.period?.isYearToDate ? data.period.through : undefined} daily={data.activity.calendar?.map(day => day.count)} stats={[[data.contributions.total.toLocaleString(), "Contributions"], [String(data.activity.totalActiveDays), "Active days"], [String(data.activity.longestStreak), "Longest streak"], [data.languages.top?.name ?? "Not available", "Top repo language"]]} chapters={[{ title: "Open-source impact", metrics: [[data.impact.totalStars.toLocaleString(), "Sampled repo stars"], [data.contributions.total.toLocaleString(), "Contributions"]] }, { title: "How you built", metrics: [[String(data.activity.totalActiveDays), "Active days"], [data.languages.top?.name ?? "Not available", "Top repo language"]] }]} />
+      <ShareStudio
+        year={data.year} handle={data.user.login} kind="developer" sample={data.sample}
+        through={data.period?.isYearToDate ? data.period.through : undefined}
+        hook={developerHook(data.contributions, data.contributions.total)}
+        daily={data.activity.calendar?.map(day => day.count)}
+        rhythm={data.activity.calendar?.length ? { headline: "Your busiest month", detail: rhythmLine(rhythm.peak, "contributions") } : undefined}
+        stats={[[data.contributions.total.toLocaleString(), "Contributions"]]}
+        chapters={[
+          { title: "What you did", bars: [["Commits", data.contributions.commits], ["Pull requests", data.contributions.pullRequests], ["Reviews", data.contributions.reviews], ["Issues", data.contributions.issues]], note: "Types reported by GitHub. Calendar totals can include other activity." },
+          { title: "Where you built", metrics: [[String(data.activity.longestStreak), "Days in your longest streak"], [topRepo ?? repoLanguage, topRepo ? "Most active sampled public repo" : "Top sampled repo language"]], note: topRepo && data.languages.top ? `Top sampled repo language: ${repoLanguage}` : undefined },
+        ]}
+      />
       <Link href="/" className="mt-3 text-sm text-emerald-300 hover:underline">Start another Wrapped</Link>
     </div>
   );

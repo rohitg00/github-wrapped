@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Copy, Download, Film, Images, Share2 } from "lucide-react";
 import { cardCanvas, cardNames, drawCard, encodePng, saveBlob, type CardFormat, type StoryArt } from "@/lib/share-art";
 import { shareZip } from "@/lib/share-pack";
-import { makeReel, reelFormat } from "@/lib/share-reel";
+import { makeReel, reelFormat, REEL_SECONDS } from "@/lib/share-reel";
 
 const action = "min-h-10 rounded-lg border border-white/20 px-3 py-2 text-xs font-semibold inline-flex items-center justify-center gap-1.5 hover:bg-white/10 disabled:opacity-50";
 const labels = ["Cover", "Activity", "Impact", "Highlights"];
@@ -89,7 +89,7 @@ export default function ShareStudio(data: StoryArt) {
     setBusy("reel"); setProgress(0); setStatus(""); setReel(undefined);
     try {
       const frames = cardNames.map((_, index) => cardCanvas(data, "portrait", index));
-      const clip = await makeReel(frames, controller.signal, setProgress, matchMedia("(prefers-reduced-motion: reduce)").matches);
+      const clip = await makeReel(frames, data, controller.signal, setProgress, matchMedia("(prefers-reduced-motion: reduce)").matches);
       setReel({...clip, url:URL.createObjectURL(clip.blob)});
       setStatus("Reel ready to preview and download.");
     } catch (error) {
@@ -117,11 +117,27 @@ export default function ShareStudio(data: StoryArt) {
           <div className="mt-2 flex flex-wrap gap-1.5">
             <button type="button" disabled={!!busy} onClick={() => exportCards(false)} className={action}><Download size={14}/> Save card</button>
             <button type="button" disabled={!!busy} onClick={() => exportCards(true)} className={action}><Images size={14}/> Download carousel</button>
-            {supported && <button type="button" disabled={!!busy} onClick={render} className={action}><Film size={14}/> Make 12s reel</button>}
+            {supported && <button type="button" disabled={!!busy} onClick={render} className={action}><Film size={14}/> Make {REEL_SECONDS}s reel</button>}
           </div>
           <p className="mt-2 text-xs text-white/60">Four matching cards. The story link opens every chapter. The reel is silent and never records your screen.</p>
         </div>
       </div>
+      <details className="mt-3 rounded-lg border border-white/10 px-3 py-2 text-xs text-white/80">
+        <summary className="cursor-pointer font-semibold text-white/90">Read the metrics</summary>
+        <p className="mt-2">{data.hook[0]}. {data.hook[1]}.</p>
+        {data.rhythm && <p className="mt-1">{data.rhythm.detail}</p>}
+        <dl className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1">
+          {data.chapters.flatMap(chapter => [
+            ...(chapter.bars ?? []).map(([label, count]) => [count.toLocaleString("en"), label]),
+            ...(chapter.metrics ?? []),
+          ]).map(([value, label]) => (
+            <div key={label} className="rounded border border-white/10 p-2">
+              <dt className="text-white/65">{label}</dt><dd className="mt-1 break-words font-semibold text-white">{value}</dd>
+            </div>
+          ))}
+        </dl>
+        {data.chapters.map(chapter => chapter.note && <p key={chapter.title} className="mt-2 text-white/65">{chapter.note}</p>)}
+      </details>
       {busy === "reel" && <div className="mt-2 flex flex-wrap items-center gap-2"><progress aria-label="Video render progress" max={100} value={progress} /><button type="button" className={action} onClick={() => abort.current?.abort()}>Cancel reel</button></div>}
       <p role="status" className="mt-2 text-xs text-lime-200">{status}</p>
       {fallback && <input aria-label="Share link" className="mt-1 w-full rounded bg-black/30 p-2 text-xs" value={fallback} readOnly onFocus={e => e.target.select()} />}

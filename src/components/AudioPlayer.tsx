@@ -1,12 +1,10 @@
 "use client";
 
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Volume2, VolumeX, Music } from "lucide-react";
-import { motion, AnimatePresence } from "framer-motion";
+import { Volume2, VolumeX } from "lucide-react";
 
 export default function AudioPlayer() {
   const [isPlaying, setIsPlaying] = useState(false);
-  const [showHint, setShowHint] = useState(true);
   const [useLocalAudio, setUseLocalAudio] = useState(true);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const generatorRef = useRef<LofiGenerator | null>(null);
@@ -26,9 +24,6 @@ export default function AudioPlayer() {
       generatorRef.current = new LofiGenerator();
     };
 
-    // Hide hint after 5 seconds
-    const hintTimer = setTimeout(() => setShowHint(false), 5000);
-
     return () => {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -37,7 +32,6 @@ export default function AudioPlayer() {
       if (generatorRef.current) {
         generatorRef.current.stop();
       }
-      clearTimeout(hintTimer);
     };
   }, []);
 
@@ -57,7 +51,6 @@ export default function AudioPlayer() {
           await generatorRef.current.play();
         }
         setIsPlaying(true);
-        setShowHint(false);
       }
     } catch (err) {
       console.log("Audio play failed:", err);
@@ -65,78 +58,9 @@ export default function AudioPlayer() {
   }, [isPlaying, useLocalAudio]);
 
   return (
-    <div className="fixed bottom-24 md:bottom-6 right-4 md:right-6 z-50 flex items-center gap-3">
-      {/* Hint tooltip */}
-      <AnimatePresence>
-        {showHint && (
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            exit={{ opacity: 0, x: 20 }}
-            className="bg-white/10 backdrop-blur-md border border-emerald-500/20 rounded-xl px-4 py-2 text-sm text-gray-300 flex items-center gap-2"
-          >
-            <Music className="w-4 h-4 text-emerald-400" />
-            <span>Click for lofi vibes 🎵</span>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Play/Pause button */}
-      <motion.button
-        onClick={togglePlay}
-        whileHover={{ scale: 1.1 }}
-        whileTap={{ scale: 0.95 }}
-        className={`relative p-4 rounded-full transition-all duration-300 ${
-          isPlaying
-            ? "bg-gradient-to-r from-emerald-500 to-cyan-500 shadow-lg shadow-emerald-500/30"
-            : "bg-white/10 backdrop-blur-md border border-emerald-500/20 hover:bg-white/15"
-        }`}
-        title={isPlaying ? "Mute music" : "Play lofi music"}
-      >
-        {/* Animated rings when playing */}
-        {isPlaying && (
-          <>
-            <motion.div
-              className="absolute inset-0 rounded-full border-2 border-emerald-400/50"
-              animate={{ scale: [1, 1.5, 1.5], opacity: [0.5, 0, 0] }}
-              transition={{ duration: 2, repeat: Infinity }}
-            />
-            <motion.div
-              className="absolute inset-0 rounded-full border-2 border-cyan-400/50"
-              animate={{ scale: [1, 1.8, 1.8], opacity: [0.5, 0, 0] }}
-              transition={{ duration: 2, repeat: Infinity, delay: 0.5 }}
-            />
-          </>
-        )}
-        
-        {isPlaying ? (
-          <Volume2 className="w-5 h-5 text-white relative z-10" />
-        ) : (
-          <VolumeX className="w-5 h-5 text-gray-400 relative z-10" />
-        )}
-      </motion.button>
-
-      {/* Equalizer bars animation when playing */}
-      {isPlaying && (
-        <div className="flex items-end gap-0.5 h-6">
-          {[0, 1, 2, 3].map((i) => (
-            <motion.div
-              key={i}
-              className="w-1 bg-gradient-to-t from-emerald-500 to-cyan-400 rounded-full"
-              animate={{
-                height: ["8px", "24px", "12px", "20px", "8px"],
-              }}
-              transition={{
-                duration: 0.8,
-                repeat: Infinity,
-                delay: i * 0.1,
-                ease: "easeInOut",
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+    <button type="button" className="btn btn-icon" onClick={togglePlay} aria-pressed={isPlaying} aria-label="Music" title={isPlaying ? "Turn music off" : "Turn music on"}>
+      {isPlaying ? <Volume2 size={20} aria-hidden /> : <VolumeX size={20} aria-hidden />}
+    </button>
   );
 }
 

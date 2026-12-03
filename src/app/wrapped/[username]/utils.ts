@@ -79,16 +79,8 @@ export interface DeveloperData {
   personality: {
     archetype: string;
     title: string;
-    emoji: string;
-    tagline: string;
     description: string;
-    traits: Array<{
-      name: string;
-      description: string;
-      score: number;
-      icon: string;
-    }>;
-    badges: string[];
+    traits: Array<{ name: string; description: string }>;
   };
 }
 
@@ -193,18 +185,14 @@ export function generateDemoData(year: number = CURRENT_YEAR): DeveloperData {
       },
     },
     personality: {
-      archetype: "polyglot-wizard",
-      title: "The Polyglot Wizard",
-      emoji: "🧙‍♂️",
-      tagline: "Master of the coding multiverse",
-      description: "You speak fluent code in multiple languages. Barriers? You don't see any.",
+      archetype: "shipper",
+      title: "You ship",
+      description: `${(total - prs - issues - reviews).toLocaleString("en")} commit contributions this year.`,
       traits: [
-        { name: "Language Wizard", description: "5+ languages", score: 92, icon: "🧙" },
-        { name: "Streak Demon", description: `${longest} day streak`, score: 85, icon: "🔥" },
-        { name: "Superstar", description: "8.9k stars", score: 90, icon: "🌟" },
-        { name: "OSS Warrior", description: "15 repos", score: 88, icon: "⚔️" },
+        { name: "Reviewer", description: `${reviews} PR reviews` },
+        { name: "Pull requests", description: `${prs} opened` },
+        { name: "Gets around", description: "47 repos with commits" },
       ],
-      badges: ["🧙 Polyglot Wizard", "👹 Streak Demon", "🌟 Superstar", "⚔️ OSS Warrior", "🚀 Prolific Shipper"],
     },
   };
 }

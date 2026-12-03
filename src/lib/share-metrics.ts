@@ -21,7 +21,7 @@ export function developerRhythm(calendar: {date: string; count: number}[]) {
 export function rhythmLine(peak: ReturnType<typeof peakMonth>, noun: string, partial = false) {
   if (!peak) return partial ? "Commit history is incomplete." : "No activity recorded in this edition.";
   const count = numbers.format(peak.count);
-  return `${peak.name} · ${count} ${peak.count === 1 ? noun.replace(/s$/, "") : noun}${partial ? " in sampled history" : peak.tied ? " (joint busiest month)" : ""}`;
+  return `${peak.name}, ${count} ${peak.count === 1 ? noun.replace(/s$/, "") : noun}${partial ? " in sampled history" : peak.tied ? " (joint busiest month)" : ""}`;
 }
 
 // Editorial copy is based only on visible counts; it isn't a rank or a personality score.

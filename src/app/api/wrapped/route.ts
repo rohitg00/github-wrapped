@@ -333,7 +333,6 @@ function processUserData(user: any, year: number, period: ReturnType<typeof edit
     stars: totalStars,
     reposContributed: reposContributedTo,
     activeDays,
-    totalContribs: calendar.totalContributions,
   });
 
   return {
@@ -410,164 +409,34 @@ interface PersonalityInput {
   stars: number;
   reposContributed: number;
   activeDays: number;
-  totalContribs: number;
 }
 
 function classifyPersonality(input: PersonalityInput) {
-  const { streak, commits, prs, reviews, issues, isPolyglot, isSpecialist, topLang, stars, reposContributed, activeDays } = input;
-  
-  const traits: any[] = [];
-  let archetype = "craftsman";
-  
-  const archetypeScores: Record<string, number> = {
-    "streak-demon": 0,
-    "code-ninja": 0,
-    "open-source-warrior": 0,
-    "polyglot-wizard": 0,
-    "laser-focused": 0,
-    "review-sensei": 0,
-    "issue-hunter": 0,
-    "prolific-machine": 0,
-    "rising-star": 0,
-    "repo-hopper": 0,
-    "silent-guardian": 0,
-    "legendary-shipper": 0,
-  };
-  
-  if (streak >= 100) {
-    archetypeScores["streak-demon"] += 100;
-    traits.push({ name: "Unstoppable", description: `${streak} day streak`, score: 98, icon: "🔥" });
-  } else if (streak >= 50) {
-    archetypeScores["streak-demon"] += 70;
-    traits.push({ name: "Streak Demon", description: `${streak} day streak`, score: 90, icon: "🔥" });
-  } else if (streak >= 30) {
-    archetypeScores["streak-demon"] += 40;
-    traits.push({ name: "Consistent", description: `${streak} day streak`, score: 80, icon: "📅" });
-  }
-  
-  if (isPolyglot) {
-    archetypeScores["polyglot-wizard"] += 80;
-    traits.push({ name: "Language Wizard", description: "4+ languages", score: 88, icon: "🧙" });
-  }
-  
-  if (isSpecialist) {
-    archetypeScores["laser-focused"] += 85;
-    traits.push({ name: "Laser Focused", description: `${topLang} master`, score: 85, icon: "🎯" });
-  }
-  
-  if (commits >= 2000) {
-    archetypeScores["legendary-shipper"] += 100;
-    traits.push({ name: "Legendary Shipper", description: `${commits.toLocaleString()} commits`, score: 99, icon: "🚀" });
-  } else if (commits >= 1000) {
-    archetypeScores["prolific-machine"] += 80;
-    traits.push({ name: "Prolific Machine", description: `${commits.toLocaleString()} commits`, score: 92, icon: "⚡" });
-  } else if (commits >= 500) {
-    archetypeScores["code-ninja"] += 60;
-    traits.push({ name: "Code Ninja", description: `${commits} commits`, score: 85, icon: "🥷" });
-  }
-  
-  if (reviews >= 200) {
-    archetypeScores["review-sensei"] += 90;
-    traits.push({ name: "Review Sensei", description: `${reviews} reviews`, score: 95, icon: "👁️" });
-  } else if (reviews >= 50) {
-    archetypeScores["silent-guardian"] += 60;
-    traits.push({ name: "Code Guardian", description: `${reviews} reviews`, score: 82, icon: "🛡️" });
-  }
-  
-  if (issues >= 100) {
-    archetypeScores["issue-hunter"] += 70;
-    traits.push({ name: "Issue Hunter", description: `${issues} issues`, score: 80, icon: "🎯" });
-  }
-  
-  if (stars >= 10000) {
-    archetypeScores["rising-star"] += 100;
-    traits.push({ name: "Superstar", description: `${(stars/1000).toFixed(1)}k stars`, score: 99, icon: "🌟" });
-  } else if (stars >= 1000) {
-    archetypeScores["rising-star"] += 70;
-    traits.push({ name: "Rising Star", description: `${stars.toLocaleString()} stars`, score: 88, icon: "⭐" });
-  } else if (stars >= 100) {
-    traits.push({ name: "Star Collector", description: `${stars} stars`, score: 70, icon: "✨" });
-  }
-  
-  if (reposContributed >= 30) {
-    archetypeScores["repo-hopper"] += 70;
-    traits.push({ name: "Repo Hopper", description: `${reposContributed} repos`, score: 78, icon: "🦘" });
-  }
-  
-  if (prs >= 100) {
-    archetypeScores["open-source-warrior"] += 70;
-    traits.push({ name: "PR Machine", description: `${prs} PRs`, score: 85, icon: "🔄" });
-  }
-  
-  let maxScore = 0;
-  Object.entries(archetypeScores).forEach(([arch, score]) => {
-    if (score > maxScore) {
-      maxScore = score;
-      archetype = arch;
-    }
-  });
-  
-  if (maxScore < 40) {
-    archetype = "craftsman";
-    if (traits.length === 0) {
-      traits.push({ name: "Craftsman", description: "Building with care", score: 70, icon: "🔨" });
-    }
-  }
+  const { streak, commits, prs, reviews, issues, isPolyglot, isSpecialist, topLang, stars, reposContributed } = input;
+  const n = (value: number) => value.toLocaleString("en");
 
-  const archetypeDetails: Record<string, any> = {
-    "streak-demon": { title: "The Streak Demon", emoji: "👹", tagline: "Consistency is your middle name", description: `${streak} days of unbroken contributions.` },
-    "polyglot-wizard": { title: "The Polyglot Wizard", emoji: "🧙‍♂️", tagline: "Master of the coding multiverse", description: "You speak fluent code in multiple languages." },
-    "laser-focused": { title: "The Laser Focused", emoji: "🎯", tagline: `${topLang} runs through your veins`, description: `${topLang} is your weapon of choice.` },
-    "prolific-machine": { title: "The Prolific Machine", emoji: "🤖", tagline: "Output levels: Legendary", description: `${commits.toLocaleString()} commits. You're a force of nature.` },
-    "legendary-shipper": { title: "The Legendary Shipper", emoji: "🚀", tagline: "Ship it. Ship it again. Never stop.", description: `${commits.toLocaleString()} commits this year alone.` },
-    "code-ninja": { title: "The Code Ninja", emoji: "🥷", tagline: "Silent but deadly productive", description: "Swift, precise, and effective." },
-    "review-sensei": { title: "The Review Sensei", emoji: "🧘", tagline: "Guardian of code quality", description: `${reviews} code reviews. You elevate everyone's code.` },
-    "open-source-warrior": { title: "The Open Source Warrior", emoji: "⚔️", tagline: "Fighting for the community", description: "Your PRs make a difference." },
-    "issue-hunter": { title: "The Issue Hunter", emoji: "🏹", tagline: "No bug escapes your sight", description: `${issues} issues filed.` },
-    "rising-star": { title: "The Rising Star", emoji: "🌟", tagline: "The world is watching", description: `${stars.toLocaleString()} stars. Your code inspires.` },
-    "repo-hopper": { title: "The Repo Hopper", emoji: "🦘", tagline: "Everywhere at once", description: `${reposContributed} repositories touched.` },
-    "silent-guardian": { title: "The Silent Guardian", emoji: "🦇", tagline: "The hero code deserves", description: "Watching over the codebase." },
-    "craftsman": { title: "The Craftsman", emoji: "🔨", tagline: "Every line, a work of art", description: "Building software with intention and care." },
-  };
+  const matches = [
+    { when: streak >= 30, score: streak >= 100 ? 100 : streak >= 50 ? 70 : 40, archetype: "regular", title: "You show up", trait: "Regular", fact: `${n(streak)}-day streak` },
+    { when: isPolyglot, score: 80, archetype: "polyglot", title: "You switch languages", trait: "Polyglot", fact: "4 or more main languages" },
+    { when: isSpecialist, score: 85, archetype: "specialist", title: `You write ${topLang}`, trait: "Specialist", fact: `Mostly ${topLang} repos` },
+    { when: commits >= 500, score: commits >= 2000 ? 100 : commits >= 1000 ? 80 : 60, archetype: "shipper", title: "You ship", trait: "Shipper", fact: `${n(commits)} commit contributions` },
+    { when: reviews >= 50, score: reviews >= 200 ? 90 : 60, archetype: "reviewer", title: "You read the diff", trait: "Reviewer", fact: `${n(reviews)} PR reviews` },
+    { when: issues >= 100, score: 70, archetype: "reporter", title: "You file the issue", trait: "Issue writer", fact: `${n(issues)} issues opened` },
+    { when: stars >= 1000, score: stars >= 10000 ? 100 : 70, archetype: "maintainer", title: "People use your work", trait: "Starred", fact: `${n(stars)} stars on sampled repos` },
+    { when: reposContributed >= 30, score: 70, archetype: "explorer", title: "You get around", trait: "Gets around", fact: `${n(reposContributed)} repos with commits` },
+    { when: prs >= 100, score: 70, archetype: "contributor", title: "You open the PR", trait: "Pull requests", fact: `${n(prs)} opened` },
+  ].filter(match => match.when).sort((x, y) => y.score - x.score);
 
-  const details = archetypeDetails[archetype] || archetypeDetails["craftsman"];
-
+  const [best, ...rest] = matches;
+  if (!best) {
+    return { archetype: "builder", title: "You built at your own pace", description: `${n(input.activeDays)} active days this year.`, traits: [] };
+  }
   return {
-    archetype,
-    ...details,
-    traits: traits.slice(0, 4),
-    badges: generateBadges(input),
+    archetype: best.archetype,
+    title: best.title,
+    description: `${best.fact}.`,
+    traits: rest.slice(0, 4).map(({ trait, fact }) => ({ name: trait, description: fact })),
   };
-}
-
-function generateBadges(input: PersonalityInput) {
-  const { streak, commits, prs, reviews, stars, reposContributed, activeDays } = input;
-  const badges: string[] = [];
-  
-  if (streak >= 100) badges.push("👹 Streak Demon");
-  else if (streak >= 50) badges.push("🔥 Streak Master");
-  else if (streak >= 30) badges.push("⚡ Month Warrior");
-  else if (streak >= 7) badges.push("📅 Week Starter");
-  
-  if (commits >= 2000) badges.push("🚀 Legendary Shipper");
-  else if (commits >= 1000) badges.push("💎 Diamond Committer");
-  else if (commits >= 500) badges.push("🏅 Commit Champion");
-  else if (commits >= 100) badges.push("💪 Centurion");
-  
-  if (stars >= 10000) badges.push("🌟 Superstar");
-  else if (stars >= 1000) badges.push("⭐ Star Collector");
-  else if (stars >= 100) badges.push("✨ Rising Star");
-  
-  if (reviews >= 100) badges.push("🧘 Review Sensei");
-  else if (reviews >= 50) badges.push("👁️ Eagle Eye");
-  
-  if (prs >= 100) badges.push("🎯 PR Master");
-  
-  if (activeDays >= 300) badges.push("📆 All-Year Coder");
-  
-  if (reposContributed >= 30) badges.push("🦘 Repo Explorer");
-  
-  return badges.slice(0, 6);
 }
 
 export async function GET(request: NextRequest) {

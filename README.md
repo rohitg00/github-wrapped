@@ -4,10 +4,12 @@ A year in public GitHub activity, told as a chapter-by-chapter story. Built by S
 
 - Choose a **developer** or a **repository**, then paste a handle, repo slug, or direct GitHub URL.
 - The **2026 edition** shows activity through the current UTC date. The **2025 archive** uses the full calendar year.
-- Explore a developer’s activity calendar by month, or follow a repository’s releases, contributors, and activity.
-- Open Share Studio in the final chapter. Share the full story or save a square (1080 × 1080) or portrait (1080 × 1920) card. The cover turns the selected year’s activity into a unique print. The reel’s opening is chosen from each story’s own activity, and later chapters show the busiest month, work mix, and what was built or shipped. Partial commit history is labeled. A rule-based tagline and the most active public repo in the sampled activity appear where available. No AI services, model calls, or external music assets are used by Share Studio.
+- The story is drawn with one set of squares that rearranges for every chapter. For a developer each square is a day of the year; for a repository the squares are shared between months in proportion to commits. Hover or tap a square for its details. With reduced motion the squares crossfade instead of flying.
+- Open the share studio in the final chapter. Share the full story or save a square (1080 × 1080) or portrait (1080 × 1920) card in one of four layouts (Grid, Headline, Calendar, Work) and five colours. The caption carries the rule-based hook and tagline chosen from each story’s own activity. Partial commit history is labeled, and nothing claims a rank or percentile. No AI services, model calls, or external music assets are used.
 - The carousel ZIP includes four numbered PNGs, a caption, and the story link. Supported browsers can render a 16-second vertical reel with an optional original synth soundtrack directly in the tab, with no screen sharing, microphone, or upload. Keep the tab active while it renders. Soundtrack exports use H.264/AAC MP4 where supported and WebM otherwise; switch off music to try the browser’s silent MP4 path. On browsers that support file sharing, choose Share or save video to open the device’s share sheet. A direct download and an open-video link remain available.
 - The explicitly labeled samples work without a GitHub token. Octocat’s real recap is not replaced by sample data.
+
+The interface and exports use [Mona Sans](https://github.com/github/mona-sans), self-hosted under the SIL Open Font License (`public/fonts/MONA-SANS-LICENSE.txt`).
 
 ## Run locally
 

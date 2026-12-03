@@ -2,15 +2,23 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
-import { ArrowDownRight, ArrowRight, ArrowUpRight, Code2, FolderGit2, Github, Play, ShieldCheck } from "lucide-react";
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import CellField, { Scene, type SceneSpec } from "@/components/CellField";
+import { groundStyle } from "@/components/StoryShell";
+import { Headline } from "@/components/story";
+import { palettes } from "@/lib/card-palettes";
+import { dayCells, digits } from "@/lib/cell-field";
 import { CURRENT_YEAR, EDITIONS, parseTarget } from "@/lib/edition";
 
-const mosaic = Array.from({ length: 238 }, (_, i) => {
-  const x = Math.floor(i / 7), y = i % 7;
-  const n = (x * 73 + y * 47 + x * y * 19) % 100;
-  return n > 88 ? 4 : n > 73 ? 3 : n > 53 ? 2 : n > 27 ? 1 : 0;
-});
+const squares = dayCells(CURRENT_YEAR, []).map(cell => ({ ...cell, level: 2 + cell.month % 3, ahead: false }));
+
+function yearScene(year: number): SceneSpec {
+  const format = new Intl.DateTimeFormat("en", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
+  return {
+    arrange: (cells, box, { ramp }) => digits(cells, box, ramp, String(year)),
+    label: cell => format.format(Date.UTC(year, cell.month, cell.day)),
+  };
+}
 
 export default function Home() {
   const router = useRouter();
@@ -18,6 +26,8 @@ export default function Home() {
   const [year, setYear] = useState<number>(CURRENT_YEAR);
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
+  const scene = useMemo(() => yearScene(year), [year]);
+  const palette = palettes[year === CURRENT_YEAR ? 0 : 4];
   const [today, setToday] = useState("");
   useEffect(() => {
     setToday(new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" }).format(new Date()));
@@ -34,48 +44,37 @@ export default function Home() {
   }
 
   return (
-    <main className="edition-home">
-      <nav className="edition-nav" aria-label="GitHub Wrapped">
-        <span className="edition-brand"><Github size={20} aria-hidden /> GITHUB <b>WRAPPED</b></span>
-        <a href="https://github.com/saiyam1814/github-wrapped" target="_blank" rel="noreferrer">Open source <ArrowUpRight size={15} aria-hidden /></a>
+    <main className="home" style={groundStyle(palette)}>
+      <nav className="home-nav" aria-label="GitHub Wrapped">
+        <span>GitHub Wrapped</span>
+        <a className="link" href="https://github.com/saiyam1814/github-wrapped" target="_blank" rel="noreferrer">Source on GitHub</a>
       </nav>
-      <section className="edition-grid">
-        <div>
-          <p className="edition-index"><span /> THE {year} EDITION {year === CURRENT_YEAR ? (today ? ` / THROUGH ${today.toUpperCase()} UTC` : "") : " / ARCHIVE"}</p>
-          <h1>Your year<br /> <em>in code.</em></h1>
-          <p className="edition-sub">The commits, reviews, and releases that made your year. Turn any public GitHub profile or repository into a story worth sharing.</p>
-          <form onSubmit={submit} className="edition-form">
-            <div className="edition-modes" role="group" aria-label="Story type">
-              <button type="button" aria-pressed={mode === "user"} onClick={() => { setMode("user"); setError(""); }}><Code2 size={16} /> Developer</button>
-              <button type="button" aria-pressed={mode === "project"} onClick={() => { setMode("project"); setError(""); }}><FolderGit2 size={16} /> Repository</button>
-              <select aria-label="Edition" value={year} onChange={e => setYear(Number(e.target.value))}>{EDITIONS.map(edition => <option key={edition}>{edition}</option>)}</select>
+      <CellField cells={squares} palette={palette}>
+        <div className="home-main">
+          <div className="head">
+            <Headline line text={`Your ${year} in code`} />
+            <p>Enter a GitHub profile or repository. You get its year as a short story, plus cards and a reel to share. {year === CURRENT_YEAR ? (today && `Counts run through ${today}, UTC.`) : "This is the full-year archive."}</p>
+          </div>
+          <Scene spec={scene} />
+          <form onSubmit={submit} className="home-form">
+            <div className="home-controls" role="group" aria-label="Story type">
+              <button className="btn" type="button" aria-pressed={mode === "user"} onClick={() => { setMode("user"); setError(""); }}>Developer</button>
+              <button className="btn" type="button" aria-pressed={mode === "project"} onClick={() => { setMode("project"); setError(""); }}>Repository</button>
+              <select className="select" aria-label="Edition" value={year} onChange={e => setYear(Number(e.target.value))}>{EDITIONS.map(edition => <option key={edition}>{edition}</option>)}</select>
             </div>
-            <label htmlFor="github-target">{mode === "user" ? "GITHUB USERNAME OR PROFILE URL" : "REPOSITORY OR GITHUB URL"}</label>
-            <div className="edition-input">
-              <input id="github-target" value={value} onChange={e => { setValue(e.target.value); setError(""); }} placeholder={mode === "user" ? "e.g. saiyam1814" : "e.g. saiyam1814/kiac"} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={220} aria-invalid={Boolean(error)} aria-describedby={error ? "github-target-error" : undefined} required />
-              <button type="submit">Make my Wrapped <ArrowRight size={19} /></button>
+            <label htmlFor="github-target">{mode === "user" ? "GitHub username or profile URL" : "Repository or GitHub URL"}</label>
+            <div className="home-input">
+              <input id="github-target" value={value} onChange={e => { setValue(e.target.value); setError(""); }} placeholder={mode === "user" ? "saiyam1814" : "saiyam1814/kiac"} autoCapitalize="none" autoComplete="off" spellCheck={false} maxLength={220} aria-invalid={Boolean(error)} aria-describedby={error ? "github-target-error" : undefined} required />
+              <button className="btn btn-accent" type="submit">Make my Wrapped</button>
             </div>
-            {error && <p className="edition-error" id="github-target-error" role="alert">{error}</p>}
+            {error && <p className="home-error" id="github-target-error" role="alert">{error}</p>}
+            <div className="home-foot">
+              <Link className="link" href={`${mode === "user" ? "/wrapped/octocat" : "/project/octocat/example-project"}?demo=true&year=${year}`}>See a sample</Link>
+              <span>No sign-in. Public data only.</span>
+            </div>
           </form>
-          <div className="edition-links">
-            <Link href={`${mode === "user" ? "/wrapped/octocat" : "/project/octocat/example-project"}?demo=true&year=${year}`}><Play size={15} /> Watch the sample</Link>
-            <span><ShieldCheck size={15} /> No sign-in. Public data only.</span>
-          </div>
         </div>
-        <aside className="edition-art" aria-label="Illustrated sample contribution card">
-          <div className="edition-art-top"><span>FIG. 01 / ACTIVITY PRINT</span><span>● SAMPLE DATA</span></div>
-          <div className="edition-art-year">{year}<ArrowDownRight strokeWidth={1.2} aria-hidden /></div>
-          <div className="edition-map" aria-hidden>{mosaic.map((level, i) => <i key={i} data-level={level} />)}</div>
-          <div className="edition-art-foot">
-            <div><strong>147</strong> ACTIVE DAYS</div><div><strong>47</strong> DAY STREAK</div><div><strong>2,847</strong> CONTRIBUTIONS</div>
-          </div>
-        </aside>
-      </section>
-      <section className="edition-legend" aria-label="What your Wrapped includes">
-        <p><span>01</span> See the days you showed up</p>
-        <p><span>02</span> Revisit the projects you shipped</p>
-        <p><span>03</span> Take home a shareable card</p>
-      </section>
+      </CellField>
     </main>
   );
 }

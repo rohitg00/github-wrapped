@@ -1,4 +1,4 @@
-import { drawCard, type StoryArt } from "./share-art";
+import { drawCard, type CardOptions, type StoryArt } from "./share-art";
 import { reelMusic } from "./reel-music";
 
 export const REEL_SECONDS = 16;
@@ -11,33 +11,31 @@ export function reelFormat(canvas: HTMLCanvasElement, sound = false) {
   return choices.find(type => MediaRecorder.isTypeSupported(type)) ?? null;
 }
 
-export async function makeReel(frames: HTMLCanvasElement[], data: StoryArt, signal: AbortSignal, progress: (value: number) => void, reduced: boolean, sound: boolean): Promise<{blob: Blob; extension: string}> {
+export async function makeReel(frames: HTMLCanvasElement[], data: StoryArt, signal: AbortSignal, progress: (value: number) => void, reduced: boolean, sound: boolean, look: Pick<CardOptions, "palette" | "avatar">): Promise<{blob: Blob; extension: string}> {
   const output = document.createElement("canvas");
   output.width = 720; output.height = 1280;
   const ctx = output.getContext("2d", { alpha: false }), mimeType = reelFormat(output, sound);
   if (!ctx || !mimeType) return Promise.reject(new Error("Video export isn’t supported in this browser. You can still download the cards."));
   if (signal.aborted) return Promise.reject(new DOMException("Canceled", "AbortError"));
   const chapters = frames.length, duration = REEL_SECONDS * 1000, clipMs = duration / chapters;
-  const ink = ["#aa3b2f", "#aee7c2", "#f7c191", "#e7c8dd"];
   const draw = (time: number) => {
     const index = Math.min(chapters - 1, Math.floor(time / clipMs));
     const elapsed = Math.min(clipMs, time - index * clipMs);
     const animationMs = index === 0 ? 1400 : 1000;
     const reveal = Math.min(1, Math.max(.02, elapsed / animationMs));
-    if (!reduced && index < 3 && reveal < 1) {
+    if (!reduced && reveal < 1) {
       ctx.save(); ctx.scale(2 / 3, 2 / 3);
-      drawCard(ctx, data, "portrait", index, 1 - (1 - reveal) ** 1.5);
+      drawCard(ctx, data, "portrait", index, { ...look, reveal: 1 - (1 - reveal) ** 3 });
       ctx.restore();
     } else {
       ctx.drawImage(frames[index], 0, 0, 720, 1280);
     }
-    // Quiet progress rail mirrors the chapter count, without obscuring card artwork.
     if (!reduced) {
       for (let i = 0; i < chapters; i++) {
-        const x = 60 + i * 153;
-        ctx.fillStyle = ink[index] + "35"; ctx.fillRect(x, 1181, 140, 4);
+        const x = 48 + i * 157;
+        ctx.fillStyle = look.palette.text + "35"; ctx.fillRect(x, 1174, 153, 4);
         if (i <= index) {
-          ctx.fillStyle = ink[index]; ctx.fillRect(x, 1181, 140 * (i === index ? elapsed / clipMs : 1), 4);
+          ctx.fillStyle = look.palette.text; ctx.fillRect(x, 1174, 153 * (i === index ? elapsed / clipMs : 1), 4);
         }
       }
     }

@@ -304,80 +304,24 @@ async function getCommits(owner: string, name: string, token: string, year: numb
   }
 }
 
-function classifyProjectPersonality(data: any) {
-  const { stars, forks, contributors, releases, commits, prs, starsGained, forksGained } = data;
-  
-  let archetype = "growing-project";
-  const traits: any[] = [];
-  
-  // Consider the selected year growth for personality
-  if (starsGained >= 5000) {
-    archetype = "viral-sensation";
-    traits.push({ name: "Viral Growth", description: `+${(starsGained/1000).toFixed(1)}k stars this year!`, icon: "🔥" });
-  } else if (stars >= 10000) {
-    archetype = "community-powerhouse";
-    traits.push({ name: "Massively Popular", description: `${(stars/1000).toFixed(1)}k stars`, icon: "🌟" });
-  } else if (stars >= 1000) {
-    archetype = "rising-project";
-    traits.push({ name: "Rising Star", description: `${stars.toLocaleString()} stars`, icon: "⭐" });
-  }
-  
-  if (contributors >= 100) {
-    traits.push({ name: "Community Driven", description: `${contributors}+ contributors`, icon: "👥" });
-  }
-  
-  if (releases >= 10) {
-    traits.push({ name: "Active Releaser", description: `${releases} releases`, icon: "📦" });
-  }
-  
-  if (commits >= 500) {
-    traits.push({ name: "Highly Active", description: `${commits}+ commits`, icon: "⚡" });
-  }
-  
-  if (prs >= 200) {
-    traits.push({ name: "PR Magnet", description: `${prs}+ PRs`, icon: "🔄" });
-  }
-  
-  if (forksGained >= 500) {
-    traits.push({ name: "Fork Explosion", description: `+${forksGained} forks in this edition`, icon: "🍴" });
-  }
-  
-  if (traits.length === 0) {
-    traits.push({ name: "Growing Project", description: "Building momentum", icon: "🌱" });
-  }
-  
-  const archetypeDetails: Record<string, any> = {
-    "viral-sensation": {
-      title: "Viral Sensation",
-      emoji: "🔥",
-      tagline: "The internet can't stop talking about you",
-      description: "Explosive growth that's turning heads everywhere.",
-    },
-    "community-powerhouse": {
-      title: "Community Powerhouse",
-      emoji: "🏛️",
-      tagline: "A pillar of the open source community",
-      description: "Massive adoption, active community, continuous improvements.",
-    },
-    "rising-project": {
-      title: "Rising Star Project",
-      emoji: "🚀",
-      tagline: "On the path to greatness",
-      description: "Strong growth and momentum that can't be ignored.",
-    },
-    "growing-project": {
-      title: "Growing Project",
-      emoji: "🌱",
-      tagline: "Every great project started somewhere",
-      description: "Building momentum and laying the foundation.",
-    },
-  };
-  
-  return {
-    archetype,
-    ...(archetypeDetails[archetype] || archetypeDetails["growing-project"]),
-    traits: traits.slice(0, 4),
-  };
+function classifyProjectPersonality(data: { stars: number; contributors: number; releases: number; commits: number; sampleComplete: boolean; starsGained: number; forksGained: number }) {
+  const { stars, contributors, releases, commits, sampleComplete, starsGained, forksGained } = data;
+  const n = (value: number) => value.toLocaleString("en");
+  const people = `${n(contributors)} ${contributors === 1 ? "person" : "people"} ${sampleComplete ? "committed this year" : "in the sampled commits"}.`;
+  const profile = starsGained >= 5000
+    ? { archetype: "breakout", title: "A breakout year", description: `${n(starsGained)} stars added this year.` }
+    : stars >= 10000
+      ? { archetype: "established", title: "Widely used", description: `${n(stars)} stars in total. ${people}` }
+      : stars >= 1000
+        ? { archetype: "rising", title: "Finding its audience", description: `${n(stars)} stars in total. ${people}` }
+        : { archetype: "growing", title: contributors > 1 ? "A shared project" : "Early days", description: people };
+
+  const traits = [
+    { when: releases >= 10, name: "Releases", description: `${n(releases)} this year` },
+    { when: commits >= 500, name: "Commits", description: `${n(commits)} on the default branch` },
+    { when: forksGained >= 500, name: "Forks", description: `${n(forksGained)} created this year` },
+  ].filter(trait => trait.when).map(({ name, description }) => ({ name, description }));
+  return { ...profile, traits };
 }
 
 export async function GET(request: NextRequest) {
@@ -449,11 +393,10 @@ export async function GET(request: NextRequest) {
     // Calculate project personality with the selected year growth data
     const personality = classifyProjectPersonality({
       stars: totalStars,
-      forks: repo.forkCount,
       contributors: yearContributors.totalActive,
       releases: releaseData.count,
       commits: finalCommits,
-      prs: prsCreated,
+      sampleComplete: yearContributors.complete,
       starsGained: yearStars,
       forksGained: yearForks,
     });
